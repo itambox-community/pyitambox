@@ -1,0 +1,12 @@
+pyitambox NOTICE
+
+pyitambox is distributed under the Apache License, Version 2.0.
+
+Portions of the client layering are substantially derived from pynetbox,
+originally developed by DigitalOcean and distributed under the Apache License,
+Version 2.0. The applicable upstream copyright and license notices are
+preserved in derived source files.
+
+The compact OpenAPI contract fixture is derived from the ITAMbox project at
+the pinned source revision documented in the project documentation. ITAMbox
+is distributed under the Apache License, Version 2.0.

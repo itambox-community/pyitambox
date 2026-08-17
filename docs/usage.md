@@ -1,0 +1,127 @@
+# Usage and configuration
+
+## Install from private Git
+
+The package is unpublished. Install a reviewed commit from the private repository using the access method configured for your environment:
+
+```bash
+python -m pip install "git+ssh://git@github.com/itambox/pyitambox.git@<reviewed-commit>"
+```
+
+Do not embed credentials in VCS URLs or commit them. A private Git credential helper or SSH key should provide repository access.
+
+## Public imports and URL normalization
+
+```python
+from pyitambox import Api, api
+
+client = api("https://itam.example.test", token="opaque-token")
+assert client.base_url == "https://itam.example.test/api/"
+
+same_client_shape = Api("https://itam.example.test/api/")
+```
+
+The factory accepts `url`, an optional token, and keyword options for `session`, `timeout`, `pagination`, and `strict_filters`. A URL that already ends in `/api/` is not given a second API segment. URL subpaths are preserved, including subpaths that contain an earlier `/api/` segment. Query strings and fragments are rejected rather than concatenated into API request URLs.
+
+`pyitambox.Record` and `pyitambox.RecordSet` are the runtime classes used by returned detail records, created records, and lazy collections:
+
+```python
+from pyitambox import Record, RecordSet, api
+
+client = api("https://itam.example.test")
+records = client.assets.assets.all()
+assert isinstance(records, RecordSet)
+```
+
+## Authentication, tenant binding, and least privilege
+
+When a token is present, every appropriate request includes:
+
+```text
+Authorization: Token opaque-token
+```
+
+Use a process-provided value in real code:
+
+```python
+import os
+
+from pyitambox import api
+
+client = api("https://itam.example.test", token=os.environ["ITAMBOX_TOKEN"])
+```
+
+The token is the tenant and permission boundary enforced by ITAMbox. The client does not add a made-up tenant header or select a tenant implicitly. Create separate service accounts where possible:
+
+- read-only token for status, schema discovery, reports, and read queries;
+- write-enabled token only for the specific create/update/delete or lifecycle workflow;
+- least privilege, rotation, and audit controls handled by the deployment's secret-management process.
+
+`Api.__repr__` and public request exceptions deliberately avoid exposing credentials or transport header material. Transport failures retain only the method, sanitized URL, exception type, and a generic reason; they do not include the token, `Authorization`/`Cookie` headers, raw header mappings, or a prepared request.
+
+Nested JSON mappings are preserved recursively. A nested object with an explicit detail `url` supports attribute-style reads, but it is a read-only representation and has no `save()`, `delete()`, or `action()` transport. A mapping without that resource signal remains ordinary mapping data, even when it contains `id`, `name`, or `label` keys. Mutating nested data is reflected by the parent record's `.updates()`.
+
+## Sessions and timeouts
+
+Pass a configured `requests.Session` when connection pooling, proxies, or organization-specific transport configuration is needed. The default timeout is 30 seconds; set a positive per-client value explicitly:
+
+```python
+import requests
+
+from pyitambox import api
+
+session = requests.Session()
+client = api(
+    "https://itam.example.test",
+    token="opaque-token",
+    session=session,
+    timeout=10,
+)
+```
+
+The client is synchronous. It does not implement retries or asynchronous transport; callers should make retry policy explicit at a higher boundary if they need one.
+
+## Applications, endpoints, choices, and strict filters
+
+Built-in applications are available as attributes, for example `client.assets.assets` and `client.subscriptions.subscriptions`. Dynamic access is available through `client.app(name)` or an application attribute for endpoints not known in advance.
+
+Collection `OPTIONS` metadata can advertise field choices. `.choices()` sends one `OPTIONS` request, extracts the actual DRF `actions.POST` choices shape (falling back to `actions.PUT`), and caches the result:
+
+```python
+choices = client.assets.assets.choices()
+# {"status": [{"value": "active", "display_name": "Active"}, ...]}
+```
+
+Strict filter validation is opt-in because it may fetch the authenticated OpenAPI document on the first query:
+
+```python
+client = api(
+    "https://itam.example.test",
+    token="opaque-token",
+    strict_filters=True,
+)
+records = client.assets.assets.filter(status="active", brief=True)
+```
+
+The validator uses the exact collection `GET` operation, combines path-level and operation-level query parameters, and resolves local parameter `$ref`s. Unknown names fail before the collection request. The compact fixture and update script are pinned to ITAMbox source/OpenAPI revision `3472438926276c3dc580f2d7559a7bdeefb7a01c`.
+
+## Lifecycle actions
+
+The generic detail primitive accepts an action name, HTTP verb, payload, and optional ETag. Typed wrappers cover the published action paths:
+
+```python
+asset = client.assets.assets.get(7)
+result = asset.checkout(holder_id=9)
+subscription = client.subscriptions.subscriptions.get(11)
+subscription.set_status(status="suspended")
+```
+
+The client preserves response shape: an object with an ID becomes a `Record`, an object without an ID remains a mapping, a list remains a list, plain text remains text, and `204 No Content` becomes `None`. A successful action response ETag is captured even for `204`. `set_status()` avoids colliding with the normal subscription `status` field while invoking the schema action named `status` with `PATCH`.
+
+## Error types
+
+HTTP failures are represented by typed public exceptions. `401` maps to `AuthenticationError`, `403` to `AuthorizationError`, validation failures to `ValidationError`, stale ETags to `PreconditionFailedError`, and a missing required precondition to `PreconditionRequiredError`. Public transport and HTTP errors never expose credentials, authorization/cookie headers, raw header mappings, or prepared-request text.
+
+## Compatibility
+
+This guide targets ITAMbox `1.0.0-beta.1` and inspected source/OpenAPI SHA `3472438926276c3dc580f2d7559a7bdeefb7a01c`. It is not a promise of compatibility with later API revisions.

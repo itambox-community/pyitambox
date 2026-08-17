@@ -1,0 +1,428 @@
+"""
+(c) 2017 DigitalOcean
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+  http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+"""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Iterator, Mapping
+from typing import Any, cast
+from urllib.parse import urljoin
+
+
+def _is_nested_resource(value: Mapping[str, Any]) -> bool:
+    return isinstance(value.get("url"), str) and bool(value["url"])
+
+
+class _NestedRecord(Mapping[str, Any]):
+    """Read-only API representation nested inside a top-level record."""
+
+    def __init__(self, values: Mapping[str, Any]) -> None:
+        object.__setattr__(
+            self,
+            "_values",
+            {key: self._parse_value(item) for key, item in values.items()},
+        )
+
+    @classmethod
+    def _parse_value(cls, value: Any) -> Any:
+        if isinstance(value, Mapping):
+            if _is_nested_resource(value):
+                return cls(value)
+            return {key: cls._parse_value(item) for key, item in value.items()}
+        if isinstance(value, list):
+            return [cls._parse_value(item) for item in value]
+        return value
+
+    def __getattr__(self, key: str) -> Any:
+        try:
+            return self._values[key]
+        except KeyError as exc:
+            raise AttributeError(key) from exc
+
+    def __setattr__(self, key: str, value: Any) -> None:
+        if key.startswith("_"):
+            object.__setattr__(self, key, value)
+        else:
+            self._values[key] = value
+
+    def __getitem__(self, key: str) -> Any:
+        return self._values[key]
+
+    def __iter__(self) -> Iterator[str]:
+        return iter(self._values)
+
+    def __len__(self) -> int:
+        return len(self._values)
+
+    def __repr__(self) -> str:
+        return repr(self._values)
+
+
+def _plain_value(value: Any) -> Any:
+    if isinstance(value, _NestedRecord):
+        return {key: _plain_value(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_plain_value(item) for item in value]
+    if isinstance(value, Mapping):
+        return {key: _plain_value(item) for key, item in value.items()}
+    return value
+
+
+class RecordSet:
+    """A lazily evaluated collection returned by list endpoints."""
+
+    def __init__(
+        self,
+        endpoint: Any,
+        *,
+        filters: dict[str, Any] | None = None,
+        controls: dict[str, Any] | None = None,
+    ) -> None:
+        self.endpoint = endpoint
+        self.filters = dict(filters or {})
+        self.controls = dict(controls or {})
+        self._iterator: Iterator[Record] | None = None
+        self._records: list[Record] = []
+        self._position = 0
+        self._exhausted = False
+        self.count: int | None = None
+        self.count_capped = False
+
+    def __iter__(self) -> Iterator[Record]:
+        while True:
+            try:
+                yield next(self)
+            except StopIteration:
+                return
+
+    def __next__(self) -> Record:
+        if self._position < len(self._records):
+            record = self._records[self._position]
+            self._position += 1
+            return record
+        if self._exhausted:
+            raise StopIteration
+        if self._iterator is None:
+            self._iterator = self._iterate()
+        try:
+            record = next(self._iterator)
+        except StopIteration:
+            self._exhausted = True
+            raise
+        self._records.append(record)
+        self._position += 1
+        return record
+
+    def __length_hint__(self) -> int:
+        return 0
+
+    def __len__(self) -> int:
+        if self.count_capped and not self._exhausted:
+            if self._iterator is None:
+                self._iterator = self._iterate()
+            while not self._exhausted:
+                try:
+                    self._records.append(next(self._iterator))
+                except StopIteration:
+                    self._exhausted = True
+            return len(self._records)
+        if self.count is None and not self._exhausted:
+            if self._iterator is None:
+                self._iterator = self._iterate()
+            while self.count is None and not self.count_capped and not self._exhausted:
+                try:
+                    self._records.append(next(self._iterator))
+                except StopIteration:
+                    self._exhausted = True
+        if self.count_capped:
+            if self._iterator is None:
+                self._iterator = self._iterate()
+            while not self._exhausted:
+                try:
+                    self._records.append(next(self._iterator))
+                except StopIteration:
+                    self._exhausted = True
+            return len(self._records)
+        if self.count is not None:
+            return self.count
+        return len(self._records)
+
+    def update(self) -> Any:
+        """Bulk-update the records already loaded in this collection."""
+        return self.endpoint.update(list(self._records))
+
+    def delete(self) -> bool:
+        """Bulk-delete the records already loaded in this collection."""
+        return cast(bool, self.endpoint.delete(list(self._records)))
+
+    def _iterate(self) -> Iterator[Record]:
+        from .query import Request
+
+        params = {**self.filters, **self.controls}
+        explicit_offset = "offset" in params
+        if self.endpoint.api.pagination == "keyset" and not explicit_offset:
+            params.setdefault("start", 0)
+        current_url = self.endpoint.url
+        first_request = True
+        while True:
+            response = Request(self.endpoint.api, current_url).get(
+                params=params if first_request else None
+            )
+            first_request = False
+            payload = response.data
+            if isinstance(payload, Mapping) and "results" in payload:
+                count = payload.get("count")
+                self.count = int(count) if isinstance(count, int) else None
+                self.count_capped = bool(payload.get("count_capped", False))
+                results = payload.get("results") or []
+                next_url = payload.get("next")
+            elif isinstance(payload, list):
+                self.count = len(payload)
+                self.count_capped = False
+                results = payload
+                next_url = None
+            else:
+                self.count = 1
+                self.count_capped = False
+                results = [payload]
+                next_url = None
+            for item in results:
+                if isinstance(item, Mapping):
+                    yield self.endpoint.return_obj(dict(item))
+            if explicit_offset or not next_url:
+                return
+            current_url = urljoin(current_url, str(next_url))
+
+
+class Record:
+    """A dynamic resource record parsed from an API mapping."""
+
+    _METADATA_FIELDS = frozenset({"url", "etag"})
+
+    def __init__(
+        self,
+        values: Mapping[str, Any],
+        api: Any,
+        endpoint: Any,
+        *,
+        etag: str | None = None,
+    ) -> None:
+        self._api = api
+        self._endpoint = endpoint
+        self._etag = etag
+        self._initial = dict(values)
+        for key, value in values.items():
+            setattr(self, key, self._parse_value(value))
+        self._initial_serialized = self.serialize()
+
+    def _parse_value(self, value: Any) -> Any:
+        if isinstance(value, Mapping):
+            if _is_nested_resource(value):
+                return _NestedRecord(value)
+            return {key: self._parse_value(item) for key, item in value.items()}
+        if isinstance(value, list):
+            return [self._parse_value(item) for item in value]
+        return value
+
+    @staticmethod
+    def _mapping_value(value: Any) -> Any:
+        if isinstance(value, Record):
+            return dict(value)
+        return _plain_value(value)
+
+    @staticmethod
+    def _serialize_value(value: Any) -> Any:
+        if isinstance(value, Record):
+            identifier = getattr(value, "id", None)
+            return identifier if identifier is not None else dict(value)
+        if isinstance(value, _NestedRecord):
+            return _plain_value(value)
+        if isinstance(value, list):
+            return [Record._serialize_value(item) for item in value]
+        if isinstance(value, Mapping):
+            return {key: Record._serialize_value(item) for key, item in value.items()}
+        return value
+
+    def serialize(self) -> dict[str, Any]:
+        """Serialize current public fields for a request payload."""
+        keys = list(self._initial)
+        keys.extend(key for key in self.__dict__ if not key.startswith("_") and key not in keys)
+        return {
+            key: self._serialize_value(getattr(self, key))
+            for key in keys
+            if key not in self._METADATA_FIELDS and hasattr(self, key)
+        }
+
+    def updates(self) -> dict[str, Any]:
+        """Return only fields changed since record construction."""
+        current = self.serialize()
+        return {
+            key: value
+            for key, value in current.items()
+            if self._initial_serialized.get(key, object()) != value
+        }
+
+    @property
+    def etag(self) -> str | None:
+        return self._etag
+
+    def action(
+        self,
+        name: str,
+        *,
+        method: str = "POST",
+        data: Any = None,
+        etag: str | bool | None = None,
+    ) -> Any:
+        """Invoke one schema-defined detail action."""
+        from ..exceptions import ParameterValidationError
+        from .query import Request
+
+        identifier = getattr(self, "id", None)
+        if identifier is None:
+            raise ParameterValidationError("a record ID is required for action()")
+        if not isinstance(name, str) or not name or "/" in name or name in {".", ".."}:
+            raise ParameterValidationError("action name must be a non-empty path segment")
+        verb = method.upper()
+        if verb not in {"GET", "POST", "PUT", "PATCH", "DELETE"}:
+            raise ParameterValidationError(f"unsupported action HTTP method: {method}")
+        if etag is True:
+            etag_value = self._etag
+            if etag_value is None:
+                raise ParameterValidationError("action(etag=True) requires a current ETag")
+        elif etag is None or etag is False:
+            etag_value = None
+        elif isinstance(etag, str) and etag:
+            etag_value = etag
+        else:
+            raise ParameterValidationError("action ETag must be a non-empty string or True")
+        headers = {"If-Match": etag_value} if etag_value is not None else None
+        response = Request(self._api, f"{self._endpoint.url}{identifier}/{name}/").send(
+            verb, data, headers=headers
+        )
+        if response.etag is not None:
+            self._etag = response.etag
+        if response.status_code == 204:
+            return None
+        raw_result = response.data
+        if "json" in response.headers.get("Content-Type", "").lower():
+            result = json.loads(raw_result) if isinstance(raw_result, str) else raw_result
+        else:
+            result = raw_result
+        return self._action_result(result, response.etag)
+
+    def _action_result(self, result: Any, etag: str | None) -> Any:
+        if isinstance(result, Mapping):
+            values = dict(result)
+            if values.get("id") is not None:
+                return self._endpoint.return_obj(values, etag=etag)
+            return values
+        if isinstance(result, list):
+            return [
+                self._endpoint.return_obj(dict(item))
+                if isinstance(item, Mapping) and item.get("id") is not None
+                else dict(item)
+                if isinstance(item, Mapping)
+                else item
+                for item in result
+            ]
+        return result
+
+    def save(self) -> Record | bool:
+        """Patch explicit changes using the current detail ETag."""
+        from .query import Request
+
+        changes = self.updates()
+        if not changes:
+            return False
+        identifier = getattr(self, "id", None)
+        if identifier is None:
+            from ..exceptions import ParameterValidationError
+
+            raise ParameterValidationError("a record ID is required for save()")
+        if self._etag is None:
+            detail_response = Request(self._api, f"{self._endpoint.url}{identifier}/").get()
+            local_values = {key: getattr(self, key) for key in changes}
+            if isinstance(detail_response.data, Mapping):
+                server_values = dict(detail_response.data)
+                self._initial = server_values
+                for key, value in server_values.items():
+                    setattr(self, key, self._parse_value(value))
+                self._initial_serialized = self.serialize()
+                for key, value in local_values.items():
+                    setattr(self, key, value)
+            self._etag = detail_response.etag
+            if self._etag is None:
+                from ..exceptions import PreconditionRequiredError
+
+                raise PreconditionRequiredError(
+                    method="PATCH",
+                    url=f"{self._endpoint.url}{identifier}/",
+                    status_code=428,
+                    message="The detail response did not provide an ETag.",
+                )
+        response = Request(self._api, f"{self._endpoint.url}{identifier}/").patch(
+            changes, headers={"If-Match": self._etag}
+        )
+        if isinstance(response.data, Mapping):
+            for key, value in response.data.items():
+                setattr(self, key, self._parse_value(value))
+            self._initial = dict(response.data)
+            self._initial_serialized = self.serialize()
+        self._etag = response.etag or self._etag
+        return self
+
+    def delete(self) -> bool:
+        """Delete this detail record using its current ETag."""
+        from .query import Request
+
+        identifier = getattr(self, "id", None)
+        if identifier is None:
+            from ..exceptions import ParameterValidationError
+
+            raise ParameterValidationError("a record ID is required for delete()")
+        if self._etag is None:
+            detail_response = Request(self._api, f"{self._endpoint.url}{identifier}/").get()
+            self._etag = detail_response.etag
+        if self._etag is None:
+            from ..exceptions import PreconditionRequiredError
+
+            raise PreconditionRequiredError(
+                method="DELETE",
+                url=f"{self._endpoint.url}{identifier}/",
+                status_code=428,
+                message="The detail response did not provide an ETag.",
+            )
+        response = Request(self._api, f"{self._endpoint.url}{identifier}/").delete(
+            headers={"If-Match": self._etag}
+        )
+        return response.status_code in {200, 202, 204}
+
+    def __getitem__(self, key: str) -> Any:
+        return getattr(self, key)
+
+    def __iter__(self) -> Iterator[tuple[str, Any]]:
+        for key in self._initial:
+            yield key, self._mapping_value(getattr(self, key))
+
+    def __repr__(self) -> str:
+        for key in ("name", "label", "display", "id"):
+            if hasattr(self, key):
+                return str(getattr(self, key))
+        return f"Record({self._endpoint.name})"
+
+    def __str__(self) -> str:
+        return repr(self)

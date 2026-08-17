@@ -1,0 +1,28 @@
+from __future__ import annotations
+
+import pytest
+
+
+@pytest.mark.parametrize(
+    ("url", "component"),
+    [
+        ("https://itam.example.test?tenant=one", "query"),
+        ("https://itam.example.test#status", "fragment"),
+    ],
+)
+def test_base_url_rejects_query_and_fragment_components(url: str, component: str) -> None:
+    from pyitambox import api
+
+    with pytest.raises(ValueError, match=component):
+        api(url)
+
+
+def test_base_url_keeps_subpath_and_deduplicates_api_segment() -> None:
+    from pyitambox import api
+
+    assert api("https://itam.example.test/prefix/api").base_url == (
+        "https://itam.example.test/prefix/api/"
+    )
+    assert api("https://itam.example.test/prefix/api/").base_url == (
+        "https://itam.example.test/prefix/api/"
+    )

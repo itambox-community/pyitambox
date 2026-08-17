@@ -1,0 +1,2334 @@
+{
+  "source": {
+    "repository": "itambox/itambox-webapp",
+    "sha": "3472438926276c3dc580f2d7559a7bdeefb7a01c",
+    "openapi": "3.0.3",
+    "version": "1.0.0-beta.1"
+  },
+  "apps": [
+    "assets",
+    "compliance",
+    "core",
+    "extras",
+    "inventory",
+    "licenses",
+    "organization",
+    "procurement",
+    "software",
+    "subscriptions",
+    "users"
+  ],
+  "resources": {
+    "assets": {
+      "asset-assignments": {
+        "collection": {
+          "path": "/api/assets/asset-assignments/",
+          "methods": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "asset_id",
+            "assigned_user_id",
+            "checked_out_by_id",
+            "is_active",
+            "limit",
+            "offset",
+            "start"
+          ]
+        },
+        "detail": {
+          "path": "/api/assets/asset-assignments/{id}/",
+          "methods": [
+            "GET",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "id"
+          ]
+        }
+      },
+      "asset-disposals": {
+        "collection": {
+          "path": "/api/assets/asset-disposals/",
+          "methods": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "asset_id",
+            "data_sanitization_method",
+            "disposal_method",
+            "limit",
+            "offset",
+            "start",
+            "weee_compliant"
+          ]
+        },
+        "detail": {
+          "path": "/api/assets/asset-disposals/{id}/",
+          "methods": [
+            "GET",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "id"
+          ]
+        }
+      },
+      "asset-requests": {
+        "collection": {
+          "path": "/api/assets/asset-requests/",
+          "methods": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "limit",
+            "offset",
+            "q",
+            "start",
+            "status"
+          ]
+        },
+        "detail": {
+          "path": "/api/assets/asset-requests/{id}/",
+          "methods": [
+            "GET",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "id"
+          ]
+        }
+      },
+      "asset-reservations": {
+        "collection": {
+          "path": "/api/assets/asset-reservations/",
+          "methods": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "asset",
+            "created_by",
+            "end_date_after",
+            "end_date_before",
+            "limit",
+            "offset",
+            "q",
+            "reserved_for",
+            "start",
+            "start_date_after",
+            "start_date_before",
+            "status"
+          ]
+        },
+        "detail": {
+          "path": "/api/assets/asset-reservations/{id}/",
+          "methods": [
+            "GET",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "id"
+          ]
+        }
+      },
+      "asset-roles": {
+        "collection": {
+          "path": "/api/assets/asset-roles/",
+          "methods": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "limit",
+            "name",
+            "offset",
+            "q",
+            "start"
+          ]
+        },
+        "detail": {
+          "path": "/api/assets/asset-roles/{id}/",
+          "methods": [
+            "GET",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "id"
+          ]
+        }
+      },
+      "asset-tag-sequences": {
+        "collection": {
+          "path": "/api/assets/asset-tag-sequences/",
+          "methods": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "category",
+            "is_active",
+            "limit",
+            "offset",
+            "prefix",
+            "q",
+            "start",
+            "tenant"
+          ]
+        },
+        "detail": {
+          "path": "/api/assets/asset-tag-sequences/{id}/",
+          "methods": [
+            "GET",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "id"
+          ]
+        }
+      },
+      "asset-types": {
+        "collection": {
+          "path": "/api/assets/asset-types/",
+          "methods": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "category",
+            "limit",
+            "manufacturer",
+            "model",
+            "offset",
+            "part_number",
+            "q",
+            "requestable",
+            "start"
+          ]
+        },
+        "detail": {
+          "path": "/api/assets/asset-types/{id}/",
+          "methods": [
+            "GET",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "id"
+          ]
+        }
+      },
+      "assets": {
+        "collection": {
+          "path": "/api/assets/assets/",
+          "methods": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "asset_role",
+            "asset_type",
+            "assigned_to",
+            "audit_due",
+            "category",
+            "ean",
+            "limit",
+            "location",
+            "manufacturer",
+            "offset",
+            "purchase_date_after",
+            "purchase_date_before",
+            "q",
+            "requestable",
+            "site",
+            "start",
+            "status",
+            "supplier",
+            "tags",
+            "tenant"
+          ]
+        },
+        "detail": {
+          "path": "/api/assets/assets/{id}/",
+          "methods": [
+            "GET",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "id"
+          ]
+        }
+      },
+      "categories": {
+        "collection": {
+          "path": "/api/assets/categories/",
+          "methods": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "limit",
+            "name",
+            "offset",
+            "q",
+            "start"
+          ]
+        },
+        "detail": {
+          "path": "/api/assets/categories/{id}/",
+          "methods": [
+            "GET",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "id"
+          ]
+        }
+      },
+      "depreciations": {
+        "collection": {
+          "path": "/api/assets/depreciations/",
+          "methods": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "convention",
+            "limit",
+            "method",
+            "months",
+            "name",
+            "offset",
+            "q",
+            "start"
+          ]
+        },
+        "detail": {
+          "path": "/api/assets/depreciations/{id}/",
+          "methods": [
+            "GET",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "id"
+          ]
+        }
+      },
+      "manufacturers": {
+        "collection": {
+          "path": "/api/assets/manufacturers/",
+          "methods": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "limit",
+            "name",
+            "offset",
+            "q",
+            "start"
+          ]
+        },
+        "detail": {
+          "path": "/api/assets/manufacturers/{id}/",
+          "methods": [
+            "GET",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "id"
+          ]
+        }
+      },
+      "status-labels": {
+        "collection": {
+          "path": "/api/assets/status-labels/",
+          "methods": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "limit",
+            "name",
+            "offset",
+            "q",
+            "start",
+            "type"
+          ]
+        },
+        "detail": {
+          "path": "/api/assets/status-labels/{id}/",
+          "methods": [
+            "GET",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "id"
+          ]
+        }
+      },
+      "suppliers": {
+        "collection": {
+          "path": "/api/assets/suppliers/",
+          "methods": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "limit",
+            "name",
+            "offset",
+            "q",
+            "start"
+          ]
+        },
+        "detail": {
+          "path": "/api/assets/suppliers/{id}/",
+          "methods": [
+            "GET",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "id"
+          ]
+        }
+      },
+      "warranties": {
+        "collection": {
+          "path": "/api/assets/warranties/",
+          "methods": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "asset",
+            "end_date_after",
+            "end_date_before",
+            "limit",
+            "offset",
+            "provider",
+            "q",
+            "start",
+            "start_date_after",
+            "start_date_before",
+            "warranty_type"
+          ]
+        },
+        "detail": {
+          "path": "/api/assets/warranties/{id}/",
+          "methods": [
+            "GET",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "id"
+          ]
+        }
+      }
+    },
+    "compliance": {
+      "asset-audits": {
+        "collection": {
+          "path": "/api/compliance/asset-audits/",
+          "methods": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "asset",
+            "limit",
+            "location",
+            "offset",
+            "q",
+            "session",
+            "start",
+            "status",
+            "verification_method"
+          ]
+        },
+        "detail": {
+          "path": "/api/compliance/asset-audits/{id}/",
+          "methods": [
+            "GET",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "id"
+          ]
+        }
+      },
+      "asset-maintenances": {
+        "collection": {
+          "path": "/api/compliance/asset-maintenances/",
+          "methods": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "asset",
+            "limit",
+            "maintenance_type",
+            "offset",
+            "q",
+            "start",
+            "supplier"
+          ]
+        },
+        "detail": {
+          "path": "/api/compliance/asset-maintenances/{id}/",
+          "methods": [
+            "GET",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "id"
+          ]
+        }
+      },
+      "audit-sessions": {
+        "collection": {
+          "path": "/api/compliance/audit-sessions/",
+          "methods": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "limit",
+            "location",
+            "offset",
+            "q",
+            "start",
+            "status"
+          ]
+        },
+        "detail": {
+          "path": "/api/compliance/audit-sessions/{id}/",
+          "methods": [
+            "GET",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "id"
+          ]
+        }
+      },
+      "custody-receipts": {
+        "collection": {
+          "path": "/api/compliance/custody-receipts/",
+          "methods": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "acceptance_status",
+            "accepted",
+            "asset",
+            "holder",
+            "limit",
+            "offset",
+            "q",
+            "start"
+          ]
+        },
+        "detail": {
+          "path": "/api/compliance/custody-receipts/{id}/",
+          "methods": [
+            "GET",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "id"
+          ]
+        }
+      },
+      "custody-templates": {
+        "collection": {
+          "path": "/api/compliance/custody-templates/",
+          "methods": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "limit",
+            "offset",
+            "start"
+          ]
+        },
+        "detail": {
+          "path": "/api/compliance/custody-templates/{id}/",
+          "methods": [
+            "GET",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "id"
+          ]
+        }
+      }
+    },
+    "core": {
+      "object-changes": {
+        "collection": {
+          "path": "/api/core/object-changes/",
+          "methods": [
+            "GET"
+          ],
+          "parameters": [
+            "limit",
+            "offset",
+            "start"
+          ]
+        },
+        "detail": {
+          "path": "/api/core/object-changes/{id}/",
+          "methods": [
+            "GET"
+          ],
+          "parameters": [
+            "id"
+          ]
+        }
+      }
+    },
+    "extras": {
+      "alert-logs": {
+        "collection": {
+          "path": "/api/extras/alert-logs/",
+          "methods": [
+            "GET"
+          ],
+          "parameters": [
+            "created_after",
+            "created_before",
+            "delivery_outcome",
+            "limit",
+            "offset",
+            "rule",
+            "severity",
+            "start",
+            "status"
+          ]
+        },
+        "detail": {
+          "path": "/api/extras/alert-logs/{id}/",
+          "methods": [
+            "GET"
+          ],
+          "parameters": [
+            "id"
+          ]
+        }
+      },
+      "alert-rules": {
+        "collection": {
+          "path": "/api/extras/alert-rules/",
+          "methods": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "alert_type",
+            "is_active",
+            "is_muted",
+            "limit",
+            "name",
+            "offset",
+            "q",
+            "severity",
+            "start"
+          ]
+        },
+        "detail": {
+          "path": "/api/extras/alert-rules/{id}/",
+          "methods": [
+            "GET",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "id"
+          ]
+        }
+      },
+      "custom-fields": {
+        "collection": {
+          "path": "/api/extras/custom-fields/",
+          "methods": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "field_type",
+            "label",
+            "limit",
+            "name",
+            "offset",
+            "q",
+            "required",
+            "start"
+          ]
+        },
+        "detail": {
+          "path": "/api/extras/custom-fields/{id}/",
+          "methods": [
+            "GET",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "id"
+          ]
+        }
+      },
+      "custom-fieldsets": {
+        "collection": {
+          "path": "/api/extras/custom-fieldsets/",
+          "methods": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "limit",
+            "name",
+            "offset",
+            "q",
+            "start"
+          ]
+        },
+        "detail": {
+          "path": "/api/extras/custom-fieldsets/{id}/",
+          "methods": [
+            "GET",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "id"
+          ]
+        }
+      },
+      "dashboards": {
+        "collection": {
+          "path": "/api/extras/dashboards/",
+          "methods": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "limit",
+            "offset",
+            "start"
+          ]
+        },
+        "detail": {
+          "path": "/api/extras/dashboards/{id}/",
+          "methods": [
+            "GET",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "id"
+          ]
+        }
+      },
+      "event-rules": {
+        "collection": {
+          "path": "/api/extras/event-rules/",
+          "methods": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "action_type",
+            "enabled",
+            "limit",
+            "name",
+            "offset",
+            "q",
+            "start"
+          ]
+        },
+        "detail": {
+          "path": "/api/extras/event-rules/{id}/",
+          "methods": [
+            "GET",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "id"
+          ]
+        }
+      },
+      "journal-entries": {
+        "collection": {
+          "path": "/api/extras/journal-entries/",
+          "methods": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "created_after",
+            "created_before",
+            "limit",
+            "model",
+            "object_id",
+            "offset",
+            "q",
+            "start",
+            "user"
+          ]
+        },
+        "detail": {
+          "path": "/api/extras/journal-entries/{id}/",
+          "methods": [
+            "GET",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "id"
+          ]
+        }
+      },
+      "notification-channels": {
+        "collection": {
+          "path": "/api/extras/notification-channels/",
+          "methods": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "channel_type",
+            "enabled",
+            "limit",
+            "name",
+            "offset",
+            "q",
+            "start"
+          ]
+        },
+        "detail": {
+          "path": "/api/extras/notification-channels/{id}/",
+          "methods": [
+            "GET",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "id"
+          ]
+        }
+      },
+      "tags": {
+        "collection": {
+          "path": "/api/extras/tags/",
+          "methods": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "limit",
+            "name",
+            "offset",
+            "q",
+            "start"
+          ]
+        },
+        "detail": {
+          "path": "/api/extras/tags/{id}/",
+          "methods": [
+            "GET",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "id"
+          ]
+        }
+      },
+      "webhook-deliveries": {
+        "collection": {
+          "path": "/api/extras/webhook-deliveries/",
+          "methods": [
+            "GET"
+          ],
+          "parameters": [
+            "endpoint",
+            "limit",
+            "offset",
+            "start",
+            "status",
+            "test_send"
+          ]
+        },
+        "detail": {
+          "path": "/api/extras/webhook-deliveries/{id}/",
+          "methods": [
+            "GET"
+          ],
+          "parameters": [
+            "id"
+          ]
+        }
+      },
+      "webhook-endpoints": {
+        "collection": {
+          "path": "/api/extras/webhook-endpoints/",
+          "methods": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "enabled",
+            "http_method",
+            "limit",
+            "name",
+            "offset",
+            "q",
+            "start"
+          ]
+        },
+        "detail": {
+          "path": "/api/extras/webhook-endpoints/{id}/",
+          "methods": [
+            "GET",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "id"
+          ]
+        }
+      }
+    },
+    "inventory": {
+      "accessories": {
+        "collection": {
+          "path": "/api/inventory/accessories/",
+          "methods": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "category",
+            "limit",
+            "manufacturer",
+            "offset",
+            "q",
+            "start",
+            "tenant"
+          ]
+        },
+        "detail": {
+          "path": "/api/inventory/accessories/{id}/",
+          "methods": [
+            "GET",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "id"
+          ]
+        }
+      },
+      "accessory-assignments": {
+        "collection": {
+          "path": "/api/inventory/accessory-assignments/",
+          "methods": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "accessory",
+            "assigned_holder",
+            "assigned_location",
+            "from_location",
+            "limit",
+            "offset",
+            "q",
+            "start"
+          ]
+        },
+        "detail": {
+          "path": "/api/inventory/accessory-assignments/{id}/",
+          "methods": [
+            "GET",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "id"
+          ]
+        }
+      },
+      "accessory-stocks": {
+        "collection": {
+          "path": "/api/inventory/accessory-stocks/",
+          "methods": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "accessory",
+            "limit",
+            "location",
+            "offset",
+            "q",
+            "start"
+          ]
+        },
+        "detail": {
+          "path": "/api/inventory/accessory-stocks/{id}/",
+          "methods": [
+            "GET",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "id"
+          ]
+        }
+      },
+      "component-allocations": {
+        "collection": {
+          "path": "/api/inventory/component-allocations/",
+          "methods": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "assigned_asset",
+            "assigned_holder",
+            "assigned_location",
+            "component",
+            "from_location",
+            "limit",
+            "offset",
+            "q",
+            "start"
+          ]
+        },
+        "detail": {
+          "path": "/api/inventory/component-allocations/{id}/",
+          "methods": [
+            "GET",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "id"
+          ]
+        }
+      },
+      "component-stocks": {
+        "collection": {
+          "path": "/api/inventory/component-stocks/",
+          "methods": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "component",
+            "limit",
+            "location",
+            "offset",
+            "q",
+            "start"
+          ]
+        },
+        "detail": {
+          "path": "/api/inventory/component-stocks/{id}/",
+          "methods": [
+            "GET",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "id"
+          ]
+        }
+      },
+      "components": {
+        "collection": {
+          "path": "/api/inventory/components/",
+          "methods": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "category",
+            "limit",
+            "manufacturer",
+            "offset",
+            "q",
+            "start",
+            "tenant"
+          ]
+        },
+        "detail": {
+          "path": "/api/inventory/components/{id}/",
+          "methods": [
+            "GET",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "id"
+          ]
+        }
+      },
+      "consumable-assignments": {
+        "collection": {
+          "path": "/api/inventory/consumable-assignments/",
+          "methods": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "assigned_holder",
+            "assigned_location",
+            "consumable",
+            "from_location",
+            "limit",
+            "offset",
+            "q",
+            "start"
+          ]
+        },
+        "detail": {
+          "path": "/api/inventory/consumable-assignments/{id}/",
+          "methods": [
+            "GET",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "id"
+          ]
+        }
+      },
+      "consumable-stocks": {
+        "collection": {
+          "path": "/api/inventory/consumable-stocks/",
+          "methods": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "consumable",
+            "limit",
+            "location",
+            "offset",
+            "q",
+            "start"
+          ]
+        },
+        "detail": {
+          "path": "/api/inventory/consumable-stocks/{id}/",
+          "methods": [
+            "GET",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "id"
+          ]
+        }
+      },
+      "consumables": {
+        "collection": {
+          "path": "/api/inventory/consumables/",
+          "methods": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "category",
+            "limit",
+            "manufacturer",
+            "offset",
+            "q",
+            "start",
+            "tenant"
+          ]
+        },
+        "detail": {
+          "path": "/api/inventory/consumables/{id}/",
+          "methods": [
+            "GET",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "id"
+          ]
+        }
+      },
+      "kit-items": {
+        "collection": {
+          "path": "/api/inventory/kit-items/",
+          "methods": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "accessory",
+            "asset_type",
+            "consumable",
+            "kit",
+            "license",
+            "limit",
+            "offset",
+            "start"
+          ]
+        },
+        "detail": {
+          "path": "/api/inventory/kit-items/{id}/",
+          "methods": [
+            "GET",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "id"
+          ]
+        }
+      },
+      "kits": {
+        "collection": {
+          "path": "/api/inventory/kits/",
+          "methods": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "limit",
+            "name",
+            "offset",
+            "q",
+            "start",
+            "tenant"
+          ]
+        },
+        "detail": {
+          "path": "/api/inventory/kits/{id}/",
+          "methods": [
+            "GET",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "id"
+          ]
+        }
+      }
+    },
+    "licenses": {
+      "assignments": {
+        "collection": {
+          "path": "/api/licenses/assignments/",
+          "methods": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "asset",
+            "assigned_holder",
+            "license",
+            "limit",
+            "offset",
+            "q",
+            "start"
+          ]
+        },
+        "detail": {
+          "path": "/api/licenses/assignments/{id}/",
+          "methods": [
+            "GET",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "id"
+          ]
+        }
+      },
+      "licenses": {
+        "collection": {
+          "path": "/api/licenses/licenses/",
+          "methods": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "license_type",
+            "limit",
+            "offset",
+            "q",
+            "software",
+            "start",
+            "tags",
+            "tenant"
+          ]
+        },
+        "detail": {
+          "path": "/api/licenses/licenses/{id}/",
+          "methods": [
+            "GET",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "id"
+          ]
+        }
+      }
+    },
+    "organization": {
+      "asset-holders": {
+        "collection": {
+          "path": "/api/organization/asset-holders/",
+          "methods": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "email",
+            "first_name",
+            "last_name",
+            "limit",
+            "offset",
+            "q",
+            "start",
+            "tag",
+            "tenant",
+            "upn"
+          ]
+        },
+        "detail": {
+          "path": "/api/organization/asset-holders/{id}/",
+          "methods": [
+            "GET",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "id"
+          ]
+        }
+      },
+      "contact-assignments": {
+        "collection": {
+          "path": "/api/organization/contact-assignments/",
+          "methods": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "contact",
+            "content_type",
+            "limit",
+            "object_id",
+            "offset",
+            "q",
+            "role",
+            "start"
+          ]
+        },
+        "detail": {
+          "path": "/api/organization/contact-assignments/{id}/",
+          "methods": [
+            "GET",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "id"
+          ]
+        }
+      },
+      "contact-roles": {
+        "collection": {
+          "path": "/api/organization/contact-roles/",
+          "methods": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "limit",
+            "name",
+            "offset",
+            "q",
+            "start"
+          ]
+        },
+        "detail": {
+          "path": "/api/organization/contact-roles/{id}/",
+          "methods": [
+            "GET",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "id"
+          ]
+        }
+      },
+      "contacts": {
+        "collection": {
+          "path": "/api/organization/contacts/",
+          "methods": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "email",
+            "limit",
+            "name",
+            "offset",
+            "phone",
+            "q",
+            "start",
+            "tag",
+            "title"
+          ]
+        },
+        "detail": {
+          "path": "/api/organization/contacts/{id}/",
+          "methods": [
+            "GET",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "id"
+          ]
+        }
+      },
+      "cost-centers": {
+        "collection": {
+          "path": "/api/organization/cost-centers/",
+          "methods": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "code",
+            "is_active",
+            "limit",
+            "name",
+            "offset",
+            "parent",
+            "q",
+            "start",
+            "tenant"
+          ]
+        },
+        "detail": {
+          "path": "/api/organization/cost-centers/{id}/",
+          "methods": [
+            "GET",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "id"
+          ]
+        }
+      },
+      "locations": {
+        "collection": {
+          "path": "/api/organization/locations/",
+          "methods": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "limit",
+            "name",
+            "offset",
+            "parent",
+            "q",
+            "site",
+            "start",
+            "status",
+            "tag",
+            "tenant"
+          ]
+        },
+        "detail": {
+          "path": "/api/organization/locations/{id}/",
+          "methods": [
+            "GET",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "id"
+          ]
+        }
+      },
+      "regions": {
+        "collection": {
+          "path": "/api/organization/regions/",
+          "methods": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "limit",
+            "name",
+            "offset",
+            "parent",
+            "q",
+            "start",
+            "tag"
+          ]
+        },
+        "detail": {
+          "path": "/api/organization/regions/{id}/",
+          "methods": [
+            "GET",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "id"
+          ]
+        }
+      },
+      "resource-grant-audit": {
+        "collection": {
+          "path": "/api/organization/resource-grant-audit/",
+          "methods": [
+            "GET"
+          ],
+          "parameters": [
+            "access_level",
+            "grantee_tenant_group_id",
+            "grantee_tenant_id",
+            "limit",
+            "offset",
+            "owner_tenant_id",
+            "resource_id",
+            "resource_type_id",
+            "revoked_after",
+            "revoked_before",
+            "start",
+            "state",
+            "valid_until_after",
+            "valid_until_before"
+          ]
+        },
+        "detail": {
+          "path": "/api/organization/resource-grant-audit/{id}/",
+          "methods": [
+            "GET"
+          ],
+          "parameters": [
+            "id"
+          ]
+        }
+      },
+      "site-groups": {
+        "collection": {
+          "path": "/api/organization/site-groups/",
+          "methods": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "limit",
+            "name",
+            "offset",
+            "parent",
+            "q",
+            "start",
+            "tag"
+          ]
+        },
+        "detail": {
+          "path": "/api/organization/site-groups/{id}/",
+          "methods": [
+            "GET",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "id"
+          ]
+        }
+      },
+      "sites": {
+        "collection": {
+          "path": "/api/organization/sites/",
+          "methods": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "group",
+            "limit",
+            "name",
+            "offset",
+            "q",
+            "region",
+            "start",
+            "status",
+            "tag",
+            "tenant"
+          ]
+        },
+        "detail": {
+          "path": "/api/organization/sites/{id}/",
+          "methods": [
+            "GET",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "id"
+          ]
+        }
+      },
+      "tenant-groups": {
+        "collection": {
+          "path": "/api/organization/tenant-groups/",
+          "methods": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "limit",
+            "name",
+            "offset",
+            "parent",
+            "q",
+            "start",
+            "tag"
+          ]
+        },
+        "detail": {
+          "path": "/api/organization/tenant-groups/{id}/",
+          "methods": [
+            "GET",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "id"
+          ]
+        }
+      },
+      "tenants": {
+        "collection": {
+          "path": "/api/organization/tenants/",
+          "methods": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "group",
+            "is_provider",
+            "limit",
+            "managed_by",
+            "name",
+            "offset",
+            "q",
+            "start",
+            "tag"
+          ]
+        },
+        "detail": {
+          "path": "/api/organization/tenants/{id}/",
+          "methods": [
+            "GET",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "id"
+          ]
+        }
+      }
+    },
+    "procurement": {
+      "contracts": {
+        "collection": {
+          "path": "/api/procurement/contracts/",
+          "methods": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "contract_type",
+            "limit",
+            "offset",
+            "q",
+            "start",
+            "status",
+            "supplier"
+          ]
+        },
+        "detail": {
+          "path": "/api/procurement/contracts/{id}/",
+          "methods": [
+            "GET",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "id"
+          ]
+        }
+      },
+      "purchase-order-lines": {
+        "collection": {
+          "path": "/api/procurement/purchase-order-lines/",
+          "methods": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "limit",
+            "offset",
+            "start"
+          ]
+        },
+        "detail": {
+          "path": "/api/procurement/purchase-order-lines/{id}/",
+          "methods": [
+            "GET",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "id"
+          ]
+        }
+      },
+      "purchase-orders": {
+        "collection": {
+          "path": "/api/procurement/purchase-orders/",
+          "methods": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "destination_location",
+            "limit",
+            "offset",
+            "q",
+            "start",
+            "status",
+            "supplier"
+          ]
+        },
+        "detail": {
+          "path": "/api/procurement/purchase-orders/{id}/",
+          "methods": [
+            "GET",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "id"
+          ]
+        }
+      }
+    },
+    "software": {
+      "installed-software": {
+        "collection": {
+          "path": "/api/software/installed-software/",
+          "methods": [
+            "GET"
+          ],
+          "parameters": [
+            "asset_id",
+            "limit",
+            "offset",
+            "search",
+            "software__manufacturer_id",
+            "software_id",
+            "start",
+            "version_detected"
+          ]
+        },
+        "detail": {
+          "path": "/api/software/installed-software/{id}/",
+          "methods": [
+            "GET"
+          ],
+          "parameters": [
+            "id"
+          ]
+        }
+      },
+      "software": {
+        "collection": {
+          "path": "/api/software/software/",
+          "methods": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "limit",
+            "manufacturer",
+            "offset",
+            "q",
+            "start",
+            "tags"
+          ]
+        },
+        "detail": {
+          "path": "/api/software/software/{id}/",
+          "methods": [
+            "GET",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "id"
+          ]
+        }
+      }
+    },
+    "subscriptions": {
+      "assignments": {
+        "collection": {
+          "path": "/api/subscriptions/assignments/",
+          "methods": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "content_type",
+            "limit",
+            "object_id",
+            "offset",
+            "start",
+            "subscription"
+          ]
+        },
+        "detail": {
+          "path": "/api/subscriptions/assignments/{id}/",
+          "methods": [
+            "GET",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "id"
+          ]
+        }
+      },
+      "providers": {
+        "collection": {
+          "path": "/api/subscriptions/providers/",
+          "methods": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "is_active",
+            "limit",
+            "offset",
+            "q",
+            "start"
+          ]
+        },
+        "detail": {
+          "path": "/api/subscriptions/providers/{id}/",
+          "methods": [
+            "GET",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "id"
+          ]
+        }
+      },
+      "subscriptions": {
+        "collection": {
+          "path": "/api/subscriptions/subscriptions/",
+          "methods": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "auto_renewal",
+            "cost_center",
+            "limit",
+            "offset",
+            "provider",
+            "q",
+            "renewal_within",
+            "start",
+            "status",
+            "tenant",
+            "type",
+            "vendor_contract_auto_renews"
+          ]
+        },
+        "detail": {
+          "path": "/api/subscriptions/subscriptions/{id}/",
+          "methods": [
+            "GET",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "id"
+          ]
+        }
+      }
+    },
+    "users": {
+      "config": {
+        "collection": {
+          "path": "/api/users/config/",
+          "methods": [
+            "GET",
+            "PUT",
+            "PATCH"
+          ],
+          "parameters": []
+        }
+      },
+      "groups": {
+        "collection": {
+          "path": "/api/users/groups/",
+          "methods": [
+            "GET"
+          ],
+          "parameters": [
+            "limit",
+            "offset",
+            "start"
+          ]
+        },
+        "detail": {
+          "path": "/api/users/groups/{id}/",
+          "methods": [
+            "GET"
+          ],
+          "parameters": [
+            "id"
+          ]
+        }
+      },
+      "tokens": {
+        "collection": {
+          "path": "/api/users/tokens/",
+          "methods": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "limit",
+            "offset",
+            "start"
+          ]
+        },
+        "detail": {
+          "path": "/api/users/tokens/{id}/",
+          "methods": [
+            "GET",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "id"
+          ]
+        }
+      },
+      "users": {
+        "collection": {
+          "path": "/api/users/users/",
+          "methods": [
+            "GET"
+          ],
+          "parameters": [
+            "limit",
+            "offset",
+            "start"
+          ]
+        },
+        "detail": {
+          "path": "/api/users/users/{id}/",
+          "methods": [
+            "GET"
+          ],
+          "parameters": [
+            "id"
+          ]
+        }
+      }
+    }
+  },
+  "actions": [
+    {
+      "app": "assets",
+      "resource": "assets",
+      "name": "checkin",
+      "method": "POST",
+      "path": "/api/assets/assets/{id}/checkin/"
+    },
+    {
+      "app": "assets",
+      "resource": "assets",
+      "name": "checkout",
+      "method": "POST",
+      "path": "/api/assets/assets/{id}/checkout/"
+    },
+    {
+      "app": "extras",
+      "resource": "webhook-deliveries",
+      "name": "redeliver",
+      "method": "POST",
+      "path": "/api/extras/webhook-deliveries/{id}/redeliver/"
+    },
+    {
+      "app": "extras",
+      "resource": "webhook-endpoints",
+      "name": "test",
+      "method": "POST",
+      "path": "/api/extras/webhook-endpoints/{id}/test/"
+    },
+    {
+      "app": "procurement",
+      "resource": "purchase-orders",
+      "name": "approve",
+      "method": "POST",
+      "path": "/api/procurement/purchase-orders/{id}/approve/"
+    },
+    {
+      "app": "procurement",
+      "resource": "purchase-orders",
+      "name": "cancel",
+      "method": "POST",
+      "path": "/api/procurement/purchase-orders/{id}/cancel/"
+    },
+    {
+      "app": "procurement",
+      "resource": "purchase-orders",
+      "name": "order",
+      "method": "POST",
+      "path": "/api/procurement/purchase-orders/{id}/order/"
+    },
+    {
+      "app": "procurement",
+      "resource": "purchase-orders",
+      "name": "receive",
+      "method": "POST",
+      "path": "/api/procurement/purchase-orders/{id}/receive/"
+    },
+    {
+      "app": "procurement",
+      "resource": "purchase-orders",
+      "name": "reopen",
+      "method": "POST",
+      "path": "/api/procurement/purchase-orders/{id}/reopen/"
+    },
+    {
+      "app": "subscriptions",
+      "resource": "subscriptions",
+      "name": "cancel",
+      "method": "POST",
+      "path": "/api/subscriptions/subscriptions/{id}/cancel/"
+    },
+    {
+      "app": "subscriptions",
+      "resource": "subscriptions",
+      "name": "renew",
+      "method": "POST",
+      "path": "/api/subscriptions/subscriptions/{id}/renew/"
+    },
+    {
+      "app": "subscriptions",
+      "resource": "subscriptions",
+      "name": "resume",
+      "method": "POST",
+      "path": "/api/subscriptions/subscriptions/{id}/resume/"
+    },
+    {
+      "app": "subscriptions",
+      "resource": "subscriptions",
+      "name": "status",
+      "method": "PATCH",
+      "path": "/api/subscriptions/subscriptions/{id}/status/"
+    },
+    {
+      "app": "subscriptions",
+      "resource": "subscriptions",
+      "name": "suspend",
+      "method": "POST",
+      "path": "/api/subscriptions/subscriptions/{id}/suspend/"
+    }
+  ]
+}
