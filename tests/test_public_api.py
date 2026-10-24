@@ -45,3 +45,31 @@ def test_api_declares_every_built_in_app_namespace_for_type_checkers() -> None:
     from pyitambox.api import BUILT_IN_APPS, Api
 
     assert set(Api.__annotations__) == set(BUILT_IN_APPS)
+
+
+EXPECTED_PUBLIC_EXPORTS = [
+    "Api",
+    "AuthenticationError",
+    "AuthorizationError",
+    "ConflictError",
+    "ContentError",
+    "CountCappedError",
+    "ParameterValidationError",
+    "PreconditionFailedError",
+    "PreconditionRequiredError",
+    "Record",
+    "RecordSet",
+    "RequestError",
+    "TransportError",
+    "ValidationError",
+    "__version__",
+    "api",
+]
+
+
+def test_public_export_list_is_pinned_so_a_removal_fails_the_suite() -> None:
+    import pyitambox
+
+    assert sorted(pyitambox.__all__) == sorted(EXPECTED_PUBLIC_EXPORTS)
+    for name in EXPECTED_PUBLIC_EXPORTS:
+        assert hasattr(pyitambox, name), name

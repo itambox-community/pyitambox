@@ -31,6 +31,21 @@ The contract fixture records 30 detail action operations and one collection acti
 
 **Deferred** (explicitly out of scope for this client, not partially implemented): GraphQL, SCIM, asynchronous transport, generated schema-model bulk, automatic retries, plugin discovery, PyPI publication, release automation, GitHub Releases, and live writes against a persistent demo environment.
 
+## Versioning and deprecation
+
+The package follows Semantic Versioning 2.0.0 and publishes prerelease identifiers in PEP 440 form where tooling requires it. The package version is never the server version: a hyphenated server identity such as `1.0.0-beta.6` stays in the contract fixture's `source.version`, while the package keeps its own `0.x`/`1.x` line. While the major version is `0`, a minor bump may contain a breaking change to the public API; the CHANGELOG names it under **Changed** or **Removed**.
+
+The public API is exactly `pyitambox.__all__` plus the documented `Api`, `App`, `Endpoint`, `Record`, and `RecordSet` members used in this documentation. Module internals, `models.mapper` helpers, and `core.query.Request` are implementation details and may change in any release. `tests/test_public_api.py` pins the export list, so removing one fails the suite before it can ship unnoticed.
+
+Deprecation policy:
+
+1. A deprecated public member stays importable and functional for at least one minor release.
+2. The CHANGELOG records it under **Deprecated** with the replacement and the removal target.
+3. Where a member can warn without breaking callers, it emits `DeprecationWarning`.
+4. Removal happens only in a release that names the member under **Removed**.
+
+Package API compatibility is separate from ITAMbox server compatibility: a client release may add typed wrappers for a newer server revision without changing the guarantees of the package API, and running against a server revision outside the pin stays untested regardless of the package version.
+
 ## Contract-refresh procedure
 
 The compact contract fixture is generated, not hand-edited:

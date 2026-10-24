@@ -33,6 +33,8 @@ records = client.assets.assets.all()
 assert isinstance(records, RecordSet)
 ```
 
+The examples in this guide use a reserved `example.test` host and do not contact a server; requests happen only when a query, status, auth, or OpenAPI helper is invoked.
+
 ## Authentication, tenant binding, and least privilege
 
 When a token is present, every appropriate request includes:
