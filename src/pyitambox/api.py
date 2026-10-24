@@ -45,6 +45,21 @@ BUILT_IN_APPS = (
 class Api:
     """Connection configuration for an ITAMbox REST API."""
 
+    # The namespaces are created in __init__; these annotations make them
+    # visible to static type checkers instead of only to runtime attribute
+    # access. Keep the list aligned with BUILT_IN_APPS.
+    assets: App
+    compliance: App
+    core: App
+    extras: App
+    inventory: App
+    licenses: App
+    organization: App
+    procurement: App
+    software: App
+    subscriptions: App
+    users: App
+
     def __init__(
         self,
         url: str,

@@ -39,3 +39,9 @@ def test_public_exports_are_runtime_types_used_by_api_objects() -> None:
     assert isinstance(record_set, pyitambox.RecordSet)
     assert isinstance(listed, pyitambox.Record)
     assert isinstance(created, pyitambox.Record)
+
+
+def test_api_declares_every_built_in_app_namespace_for_type_checkers() -> None:
+    from pyitambox.api import BUILT_IN_APPS, Api
+
+    assert set(Api.__annotations__) == set(BUILT_IN_APPS)
