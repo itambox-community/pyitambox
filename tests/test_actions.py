@@ -318,3 +318,322 @@ def test_typed_lifecycle_wrappers_match_schema_actions(
         assert result.id == response["id"]
     else:
         assert result == response
+
+
+@pytest.mark.parametrize(
+    (
+        "app",
+        "resource",
+        "identifier",
+        "action_name",
+        "wrapper_name",
+        "method",
+        "payload",
+        "response",
+        "record_response",
+        "status_code",
+    ),
+    [
+        (
+            "assets",
+            "asset_disposals",
+            20,
+            "cancel",
+            "cancel",
+            "POST",
+            {"reason": "logged in error"},
+            {"id": 20, "status": "cancelled"},
+            True,
+            200,
+        ),
+        (
+            "assets",
+            "asset_types",
+            30,
+            "apply-category-defaults",
+            "apply_category_defaults",
+            "POST",
+            {"category": 5},
+            {"fields": {"warranty_months": 36}},
+            False,
+            200,
+        ),
+        (
+            "assets",
+            "asset_types",
+            30,
+            "apply-category-defaults-preview",
+            "apply_category_defaults_preview",
+            "POST",
+            {"category": 5},
+            {"fields": {"warranty_months": 36}},
+            False,
+            200,
+        ),
+        (
+            "assets",
+            "asset_types",
+            30,
+            "composition",
+            "composition",
+            "PUT",
+            {"components": [{"asset_type": 7, "quantity": 2}]},
+            {"components": [{"asset_type": 7, "quantity": 2}]},
+            False,
+            200,
+        ),
+        (
+            "assets",
+            "asset_types",
+            30,
+            "composition-preview",
+            "composition_preview",
+            "POST",
+            {"components": [{"asset_type": 7, "quantity": 2}]},
+            {"components": [{"asset_type": 7, "quantity": 2}]},
+            False,
+            200,
+        ),
+        (
+            "assets",
+            "asset_types",
+            30,
+            "specification-definition",
+            "specification_definition",
+            "GET",
+            None,
+            {"fields": []},
+            False,
+            200,
+        ),
+        (
+            "assets",
+            "categories",
+            40,
+            "default-fieldsets",
+            "default_fieldsets",
+            "GET",
+            None,
+            {"fieldsets": [1, 2]},
+            False,
+            200,
+        ),
+        (
+            "assets",
+            "categories",
+            40,
+            "default-fieldsets",
+            "replace_default_fieldsets",
+            "PUT",
+            {"fieldsets": [1, 2, 3]},
+            {"fieldsets": [1, 2, 3]},
+            False,
+            200,
+        ),
+        (
+            "extras",
+            "custom_field_choice_sets",
+            50,
+            "choices",
+            "choices",
+            "POST",
+            {"value": "red", "label": "Red"},
+            {"id": 51, "value": "red", "label": "Red"},
+            True,
+            201,
+        ),
+        (
+            "extras",
+            "custom_field_choice_sets",
+            50,
+            "deprecate",
+            "deprecate",
+            "POST",
+            None,
+            {"id": 50, "status": "deprecated"},
+            True,
+            200,
+        ),
+        (
+            "extras",
+            "custom_field_choice_sets",
+            50,
+            "reorder",
+            "reorder",
+            "POST",
+            {"order": [3, 1, 2]},
+            {"id": 50, "order": [3, 1, 2]},
+            True,
+            200,
+        ),
+        (
+            "extras",
+            "custom_field_choices",
+            60,
+            "deprecate",
+            "deprecate",
+            "POST",
+            None,
+            {"id": 60, "status": "deprecated"},
+            True,
+            200,
+        ),
+        (
+            "assets",
+            "assets",
+            7,
+            "specification-history/cleanup-preview",
+            "specification_history_cleanup_preview",
+            "POST",
+            {"older_than_days": 90},
+            {"entries": [1, 2]},
+            False,
+            200,
+        ),
+        (
+            "assets",
+            "assets",
+            7,
+            "specification-history/cleanup",
+            "specification_history_cleanup",
+            "POST",
+            {"older_than_days": 90},
+            {"cleaned": 3},
+            False,
+            200,
+        ),
+        (
+            "assets",
+            "asset_types",
+            30,
+            "specification-history/cleanup-preview",
+            "specification_history_cleanup_preview",
+            "POST",
+            None,
+            {"entries": []},
+            False,
+            200,
+        ),
+        (
+            "assets",
+            "asset_types",
+            30,
+            "specification-history/cleanup",
+            "specification_history_cleanup",
+            "POST",
+            None,
+            {"cleaned": 0},
+            False,
+            200,
+        ),
+    ],
+)
+def test_beta6_typed_action_wrappers_match_schema_actions(
+    app: str,
+    resource: str,
+    identifier: int,
+    action_name: str,
+    wrapper_name: str,
+    method: str,
+    payload: dict[str, object] | None,
+    response: dict[str, object],
+    record_response: bool,
+    status_code: int,
+) -> None:
+    from pyitambox import api
+
+    action_url = (
+        f"https://itam.example.test/api/{app}/{resource.replace('_', '-')}/{identifier}/"
+        f"{action_name}/"
+    )
+    with responses.RequestsMock() as mocked:
+        mocked.add(responses.Response(method, action_url, json=response, status=status_code))
+        client = api("https://itam.example.test", token="opaque-token")
+        endpoint = getattr(getattr(client, app), resource)
+        record = endpoint.return_obj({"id": identifier, "name": "Target"})
+
+        wrapper = getattr(record, wrapper_name)
+        result = wrapper(data=payload) if payload is not None else wrapper()
+        request = mocked.calls[0].request
+
+    assert request.method == method
+    assert request.url == action_url
+    if payload is None:
+        assert request.body in (None, b"")
+    else:
+        assert json.loads(request.body) == payload
+    if record_response:
+        assert result.id == response["id"]
+    else:
+        assert result == response
+
+
+def test_collection_action_posts_without_record_id_and_returns_a_record() -> None:
+    from pyitambox import api
+
+    action_url = "https://itam.example.test/api/assets/asset-types/create-preview/"
+    with responses.RequestsMock() as mocked:
+        mocked.add(responses.POST, action_url, json={"id": 31, "model": "Draft"}, status=201)
+        client = api("https://itam.example.test", token="opaque-token")
+
+        result = client.assets.asset_types.action("create-preview", data={"category": 5})
+        request = mocked.calls[0].request
+
+    assert result.id == 31
+    assert request.method == "POST"
+    assert request.url == action_url
+    assert json.loads(request.body) == {"category": 5}
+
+
+def test_collection_action_returns_none_on_no_content() -> None:
+    from pyitambox import api
+
+    action_url = "https://itam.example.test/api/assets/asset-types/create-preview/"
+    with responses.RequestsMock() as mocked:
+        mocked.add(responses.POST, action_url, status=204)
+        client = api("https://itam.example.test", token="opaque-token")
+
+        result = client.assets.asset_types.action("create-preview", data={"category": 5})
+        request = mocked.calls[0].request
+
+    assert result is None
+    assert request.url == action_url
+
+
+def test_collection_action_rejects_unsupported_http_method() -> None:
+    from pyitambox import api
+    from pyitambox.exceptions import ParameterValidationError
+
+    client = api("https://itam.example.test", token="opaque-token")
+
+    with pytest.raises(ParameterValidationError):
+        client.assets.asset_types.action("create-preview", method="TRACE")
+
+
+@pytest.mark.parametrize(
+    "bad_name",
+    [
+        "",
+        "/leading",
+        "trailing/",
+        "../escape",
+        "a//b",
+        ".",
+        "..",
+        "two words",
+        "query?x=1",
+        "fragment#x",
+        "braced/{id}",
+    ],
+)
+def test_action_paths_reject_unsafe_segments(bad_name: str) -> None:
+    from pyitambox import api
+    from pyitambox.exceptions import ParameterValidationError
+
+    client = api("https://itam.example.test", token="opaque-token")
+    record = client.assets.assets.return_obj({"id": 7})
+
+    with pytest.raises(ParameterValidationError):
+        record.action(bad_name)
+    with pytest.raises(ParameterValidationError):
+        client.assets.asset_types.action(bad_name)

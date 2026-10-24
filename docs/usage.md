@@ -103,7 +103,7 @@ client = api(
 records = client.assets.assets.filter(status="active", brief=True)
 ```
 
-The validator uses the exact collection `GET` operation, combines path-level and operation-level query parameters, and resolves local parameter `$ref`s. Unknown names fail before the collection request. The compact fixture and update script are pinned to ITAMbox source/OpenAPI revision `3472438926276c3dc580f2d7559a7bdeefb7a01c`.
+The validator uses the exact collection `GET` operation, combines path-level and operation-level query parameters, and resolves local parameter `$ref`s. Unknown names fail before the collection request. The compact fixture and update script are pinned to ITAMbox source/OpenAPI revision `7b904805064cab5dbf83966439b3da2661c6a01c`.
 
 ## Lifecycle actions
 
@@ -114,9 +114,30 @@ asset = client.assets.assets.get(7)
 result = asset.checkout(holder_id=9)
 subscription = client.subscriptions.subscriptions.get(11)
 subscription.set_status(status="suspended")
+
+disposal = client.assets.asset_disposals.get(20)
+disposal.cancel(reason="logged in error", etag=True)
+
+asset_type = client.assets.asset_types.get(30)
+asset_type.apply_category_defaults(category=5)
+asset_type.composition(components=[{"asset_type": 7, "quantity": 2}])
+
+category = client.assets.categories.get(40)
+fieldsets = category.default_fieldsets()
+category.replace_default_fieldsets(fieldsets=[1, 2, 3])
+
+choice_set = client.extras.custom_field_choice_sets.get(50)
+choice_set.choices(value="red", label="Red")
+choice_set.reorder(order=[3, 1, 2])
+
+asset.specification_history_cleanup(older_than_days=90)
+asset_type.specification_history_cleanup_preview(older_than_days=90)
+
+# Collection-level actions have no record ID and use the endpoint primitive.
+created = client.assets.asset_types.action("create-preview", data={"category": 5})
 ```
 
-The client preserves response shape: an object with an ID becomes a `Record`, an object without an ID remains a mapping, a list remains a list, plain text remains text, and `204 No Content` becomes `None`. A successful action response ETag is captured even for `204`. `set_status()` avoids colliding with the normal subscription `status` field while invoking the schema action named `status` with `PATCH`.
+The client preserves response shape: an object with an ID becomes a `Record`, an object without an ID remains a mapping, a list remains a list, plain text remains text, and `204 No Content` becomes `None`. A successful action response ETag is captured even for `204`. `set_status()` avoids colliding with the normal subscription `status` field while invoking the schema action named `status` with `PATCH`. Similarly, `Categories.default_fieldsets()` (GET) and `Categories.replace_default_fieldsets()` (PUT) both call the one schema action path `default-fieldsets`; they are named differently because the schema reuses that path for two methods. Nested action paths such as `specification-history/cleanup` are passed through unchanged after every segment is validated as a literal path segment; `Endpoint.action()` covers the collection-level actions that have no record ID.
 
 ## Error types
 
@@ -124,4 +145,4 @@ HTTP failures are represented by typed public exceptions. `401` maps to `Authent
 
 ## Compatibility
 
-This guide targets ITAMbox `1.0.0-beta.1` and inspected source/OpenAPI SHA `3472438926276c3dc580f2d7559a7bdeefb7a01c`. It is not a promise of compatibility with later API revisions.
+This guide targets ITAMbox `1.0.0-beta.6` and inspected source/OpenAPI SHA `7b904805064cab5dbf83966439b3da2661c6a01c`. See [Compatibility](compatibility.md) for the full support statement. It is not a promise of compatibility with later API revisions.

@@ -4,14 +4,17 @@
 
 ## Compatibility
 
-This v0.1 documentation describes ITAMbox `1.0.0-beta.1` as represented by the inspected source/OpenAPI revision:
+This v0.2 documentation describes ITAMbox `1.0.0-beta.6` as represented by the inspected source/OpenAPI revision:
 
-`3472438926276c3dc580f2d7559a7bdeefb7a01c`
+`7b904805064cab5dbf83966439b3da2661c6a01c`
+
+See [Compatibility](compatibility.md) for the supported server revision, supported Python versions, the Stable/Beta/deferred split, and the contract-refresh procedure.
 
 The API is still prerelease. The client uses dynamic records and a compact contract fixture rather than generated models. Enable strict filter validation when a schema-backed query contract is desired.
 
 ## Guides
 
+- [Compatibility](compatibility.md) — supported server revision, supported Python, Stable vs. Beta vs. deferred, contract-refresh procedure.
 - [Usage and configuration](usage.md) — installation, public imports, authentication, tenant boundaries, sessions, timeouts, choices, and actions.
 - [Pagination and counts](pagination.md) — lazy iteration, keyset/offset selection, query controls, and capped counts.
 - [Writes and ETags](writes-and-etags.md) — detail writes, list-origin records, preconditions, bulk operations, and lifecycle mutations.

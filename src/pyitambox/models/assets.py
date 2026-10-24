@@ -43,3 +43,80 @@ class Assets(Record):
 
     def checkin(self, data: Any = None, *, etag: str | bool | None = None, **fields: Any) -> Any:
         return invoke_action(self, "checkin", data=data, etag=etag, fields=fields)
+
+    def specification_history_cleanup(
+        self, data: Any = None, *, etag: str | bool | None = None, **fields: Any
+    ) -> Any:
+        return invoke_action(
+            self, "specification-history/cleanup", data=data, etag=etag, fields=fields
+        )
+
+    def specification_history_cleanup_preview(
+        self, data: Any = None, *, etag: str | bool | None = None, **fields: Any
+    ) -> Any:
+        return invoke_action(
+            self, "specification-history/cleanup-preview", data=data, etag=etag, fields=fields
+        )
+
+
+class AssetDisposals(Record):
+    def cancel(self, data: Any = None, *, etag: str | bool | None = None, **fields: Any) -> Any:
+        return invoke_action(self, "cancel", data=data, etag=etag, fields=fields)
+
+
+class AssetTypes(Record):
+    def apply_category_defaults(
+        self, data: Any = None, *, etag: str | bool | None = None, **fields: Any
+    ) -> Any:
+        return invoke_action(self, "apply-category-defaults", data=data, etag=etag, fields=fields)
+
+    def apply_category_defaults_preview(
+        self, data: Any = None, *, etag: str | bool | None = None, **fields: Any
+    ) -> Any:
+        return invoke_action(
+            self, "apply-category-defaults-preview", data=data, etag=etag, fields=fields
+        )
+
+    def composition(
+        self, data: Any = None, *, etag: str | bool | None = None, **fields: Any
+    ) -> Any:
+        return invoke_action(self, "composition", method="PUT", data=data, etag=etag, fields=fields)
+
+    def composition_preview(
+        self, data: Any = None, *, etag: str | bool | None = None, **fields: Any
+    ) -> Any:
+        return invoke_action(self, "composition-preview", data=data, etag=etag, fields=fields)
+
+    def specification_definition(self, *, etag: str | bool | None = None) -> Any:
+        return invoke_action(self, "specification-definition", method="GET", etag=etag)
+
+    def specification_history_cleanup(
+        self, data: Any = None, *, etag: str | bool | None = None, **fields: Any
+    ) -> Any:
+        return invoke_action(
+            self, "specification-history/cleanup", data=data, etag=etag, fields=fields
+        )
+
+    def specification_history_cleanup_preview(
+        self, data: Any = None, *, etag: str | bool | None = None, **fields: Any
+    ) -> Any:
+        return invoke_action(
+            self, "specification-history/cleanup-preview", data=data, etag=etag, fields=fields
+        )
+
+
+class Categories(Record):
+    """Reads and writes use different names: the schema reuses one action
+    path (``default-fieldsets``) for both GET and PUT, which would collide
+    if both were named ``default_fieldsets``.
+    """
+
+    def default_fieldsets(self, *, etag: str | bool | None = None) -> Any:
+        return invoke_action(self, "default-fieldsets", method="GET", etag=etag)
+
+    def replace_default_fieldsets(
+        self, data: Any = None, *, etag: str | bool | None = None, **fields: Any
+    ) -> Any:
+        return invoke_action(
+            self, "default-fieldsets", method="PUT", data=data, etag=etag, fields=fields
+        )

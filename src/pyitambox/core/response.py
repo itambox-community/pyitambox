@@ -16,10 +16,27 @@ limitations under the License.
 
 from __future__ import annotations
 
-import json
+import re
 from collections.abc import Iterator, Mapping
 from typing import Any, cast
 from urllib.parse import urljoin
+
+_ACTION_SEGMENT_PATTERN = re.compile(r"^[A-Za-z0-9._~-]+$")
+
+
+def validate_action_path(name: str) -> str:
+    """Validate one schema-defined action path made of literal segments."""
+    from ..exceptions import ParameterValidationError
+
+    segments = name.split("/") if isinstance(name, str) else []
+    if not segments or any(
+        not segment or segment in {".", ".."} or _ACTION_SEGMENT_PATTERN.fullmatch(segment) is None
+        for segment in segments
+    ):
+        raise ParameterValidationError(
+            "action name must be one or more non-empty, literal path segments"
+        )
+    return "/".join(segments)
 
 
 def _is_nested_resource(value: Mapping[str, Any]) -> bool:
@@ -287,15 +304,18 @@ class Record:
         data: Any = None,
         etag: str | bool | None = None,
     ) -> Any:
-        """Invoke one schema-defined detail action."""
+        """Invoke one schema-defined detail action.
+
+        Nested action paths such as ``specification-history/cleanup`` are
+        accepted when every segment is a literal path segment.
+        """
         from ..exceptions import ParameterValidationError
         from .query import Request
 
         identifier = getattr(self, "id", None)
         if identifier is None:
             raise ParameterValidationError("a record ID is required for action()")
-        if not isinstance(name, str) or not name or "/" in name or name in {".", ".."}:
-            raise ParameterValidationError("action name must be a non-empty path segment")
+        action_path = validate_action_path(name)
         verb = method.upper()
         if verb not in {"GET", "POST", "PUT", "PATCH", "DELETE"}:
             raise ParameterValidationError(f"unsupported action HTTP method: {method}")
@@ -310,36 +330,12 @@ class Record:
         else:
             raise ParameterValidationError("action ETag must be a non-empty string or True")
         headers = {"If-Match": etag_value} if etag_value is not None else None
-        response = Request(self._api, f"{self._endpoint.url}{identifier}/{name}/").send(
+        response = Request(self._api, f"{self._endpoint.url}{identifier}/{action_path}/").send(
             verb, data, headers=headers
         )
         if response.etag is not None:
             self._etag = response.etag
-        if response.status_code == 204:
-            return None
-        raw_result = response.data
-        if "json" in response.headers.get("Content-Type", "").lower():
-            result = json.loads(raw_result) if isinstance(raw_result, str) else raw_result
-        else:
-            result = raw_result
-        return self._action_result(result, response.etag)
-
-    def _action_result(self, result: Any, etag: str | None) -> Any:
-        if isinstance(result, Mapping):
-            values = dict(result)
-            if values.get("id") is not None:
-                return self._endpoint.return_obj(values, etag=etag)
-            return values
-        if isinstance(result, list):
-            return [
-                self._endpoint.return_obj(dict(item))
-                if isinstance(item, Mapping) and item.get("id") is not None
-                else dict(item)
-                if isinstance(item, Mapping)
-                else item
-                for item in result
-            ]
-        return result
+        return self._endpoint._action_response_data(response)
 
     def save(self) -> Record | bool:
         """Patch explicit changes using the current detail ETag."""

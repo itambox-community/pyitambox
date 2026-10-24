@@ -2,6 +2,41 @@
 
 All notable changes to pyitambox are documented here.
 
+## [0.2.0] - Unreleased
+
+### Added
+
+- Typed action wrappers for the ITAMbox `1.0.0-beta.6` surface:
+  - `AssetDisposals.cancel`;
+  - `AssetTypes.apply_category_defaults`, `apply_category_defaults_preview`, `composition` (PUT), `composition_preview`, `specification_definition` (GET), `specification_history_cleanup`, `specification_history_cleanup_preview`;
+  - `Assets.specification_history_cleanup` and `Assets.specification_history_cleanup_preview`;
+  - `Categories.default_fieldsets` (GET) and `Categories.replace_default_fieldsets` (PUT), two names for the schema's one `default-fieldsets` action path;
+  - `CustomFieldChoiceSets.choices`, `deprecate`, `reorder`;
+  - `CustomFieldChoices.deprecate`.
+- `Endpoint.action()` for collection-level actions that have no record ID, currently `assets.asset-types.create-preview`.
+- `Record.action()` accepts nested action paths such as `specification-history/cleanup`; every segment is validated as a literal path segment before the request is built.
+- New resources exposed by the client: `extras.custom-field-choice-sets` and `extras.custom-field-choices`.
+- `specification` collection filter support on `assets.assets` and `assets.asset-types`; `is_active` on `assets.suppliers`.
+- `src/pyitambox/py.typed`, shipped in both the wheel and the sdist, plus a CI build-job step and a unit test that fail if the marker is dropped or excluded.
+- `docs/compatibility.md`: supported server revision, supported Python, Stable/Beta/deferred client surface, and the contract-refresh procedure.
+
+### Changed
+
+- Regenerated `tests/fixtures/openapi_contract.json` from ITAMbox `1.0.0-beta.6` (commit `7b904805064cab5dbf83966439b3da2661c6a01c`), re-pinning `tests/test_openapi_contract.py` to the new source block, 30 detail action operations, and one collection action. The generator now captures nested detail action paths and collection-level actions instead of dropping them silently.
+- `scripts/update_openapi_contract.py` now records `source.repository` as `itambox-community/itambox-webapp`, matching the upstream repository rename.
+- The `provider` filter on `assets.warranties` and `subscriptions.subscriptions` was renamed to `supplier` by the server; strict-filter validation follows the rename.
+- `extras.custom-fieldsets` collection filters changed to `label`, `namespace`, `slug` (plus `limit`/`offset`/`q`/`start`).
+- README, `docs/index.md`, `docs/usage.md`, `docs/pagination.md`, and `docs/writes-and-etags.md` updated to the `1.0.0-beta.6` pin and the new action surface; README installation guidance now states explicitly that PyPI is not published.
+
+### Removed
+
+- `subscriptions.providers` resource, removed by the server in `1.0.0-beta.6`.
+
+### Compatibility
+
+- Supported ITAMbox server revision: `1.0.0-beta.6` only. Supported Python: 3.12, 3.13, 3.14.
+- This is a contract re-pin, not a promise of compatibility with any other ITAMbox revision.
+
 ## [0.1.0] - Unreleased
 
 - Initial synchronous ITAMbox REST client development release.

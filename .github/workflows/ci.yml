@@ -79,3 +79,11 @@ jobs:
         run: uv sync --locked --all-groups
       - name: Build distributions
         run: uv build
+      - name: Verify py.typed ships in the built wheel
+        run: |
+          python -c "
+          import glob, zipfile
+          wheel = glob.glob('dist/*.whl')[0]
+          with zipfile.ZipFile(wheel) as archive:
+              assert 'pyitambox/py.typed' in archive.namelist(), 'py.typed missing from wheel'
+          "

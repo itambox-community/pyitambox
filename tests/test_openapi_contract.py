@@ -6,8 +6,64 @@ from pathlib import Path
 from pyitambox.api import BUILT_IN_APPS
 
 FIXTURE_PATH = Path(__file__).parent / "fixtures" / "openapi_contract.json"
-SOURCE_SHA = "3472438926276c3dc580f2d7559a7bdeefb7a01c"
+SOURCE_SHA = "7b904805064cab5dbf83966439b3da2661c6a01c"
 EXPECTED_ACTIONS = [
+    {
+        "app": "assets",
+        "resource": "asset-disposals",
+        "name": "cancel",
+        "method": "POST",
+        "path": "/api/assets/asset-disposals/{id}/cancel/",
+    },
+    {
+        "app": "assets",
+        "resource": "asset-types",
+        "name": "apply-category-defaults-preview",
+        "method": "POST",
+        "path": "/api/assets/asset-types/{id}/apply-category-defaults-preview/",
+    },
+    {
+        "app": "assets",
+        "resource": "asset-types",
+        "name": "apply-category-defaults",
+        "method": "POST",
+        "path": "/api/assets/asset-types/{id}/apply-category-defaults/",
+    },
+    {
+        "app": "assets",
+        "resource": "asset-types",
+        "name": "composition-preview",
+        "method": "POST",
+        "path": "/api/assets/asset-types/{id}/composition-preview/",
+    },
+    {
+        "app": "assets",
+        "resource": "asset-types",
+        "name": "composition",
+        "method": "PUT",
+        "path": "/api/assets/asset-types/{id}/composition/",
+    },
+    {
+        "app": "assets",
+        "resource": "asset-types",
+        "name": "specification-definition",
+        "method": "GET",
+        "path": "/api/assets/asset-types/{id}/specification-definition/",
+    },
+    {
+        "app": "assets",
+        "resource": "asset-types",
+        "name": "specification-history/cleanup-preview",
+        "method": "POST",
+        "path": "/api/assets/asset-types/{id}/specification-history/cleanup-preview/",
+    },
+    {
+        "app": "assets",
+        "resource": "asset-types",
+        "name": "specification-history/cleanup",
+        "method": "POST",
+        "path": "/api/assets/asset-types/{id}/specification-history/cleanup/",
+    },
     {
         "app": "assets",
         "resource": "assets",
@@ -21,6 +77,62 @@ EXPECTED_ACTIONS = [
         "name": "checkout",
         "method": "POST",
         "path": "/api/assets/assets/{id}/checkout/",
+    },
+    {
+        "app": "assets",
+        "resource": "assets",
+        "name": "specification-history/cleanup-preview",
+        "method": "POST",
+        "path": "/api/assets/assets/{id}/specification-history/cleanup-preview/",
+    },
+    {
+        "app": "assets",
+        "resource": "assets",
+        "name": "specification-history/cleanup",
+        "method": "POST",
+        "path": "/api/assets/assets/{id}/specification-history/cleanup/",
+    },
+    {
+        "app": "assets",
+        "resource": "categories",
+        "name": "default-fieldsets",
+        "method": "GET",
+        "path": "/api/assets/categories/{id}/default-fieldsets/",
+    },
+    {
+        "app": "assets",
+        "resource": "categories",
+        "name": "default-fieldsets",
+        "method": "PUT",
+        "path": "/api/assets/categories/{id}/default-fieldsets/",
+    },
+    {
+        "app": "extras",
+        "resource": "custom-field-choice-sets",
+        "name": "choices",
+        "method": "POST",
+        "path": "/api/extras/custom-field-choice-sets/{id}/choices/",
+    },
+    {
+        "app": "extras",
+        "resource": "custom-field-choice-sets",
+        "name": "deprecate",
+        "method": "POST",
+        "path": "/api/extras/custom-field-choice-sets/{id}/deprecate/",
+    },
+    {
+        "app": "extras",
+        "resource": "custom-field-choice-sets",
+        "name": "reorder",
+        "method": "POST",
+        "path": "/api/extras/custom-field-choice-sets/{id}/reorder/",
+    },
+    {
+        "app": "extras",
+        "resource": "custom-field-choices",
+        "name": "deprecate",
+        "method": "POST",
+        "path": "/api/extras/custom-field-choices/{id}/deprecate/",
     },
     {
         "app": "extras",
@@ -108,15 +220,26 @@ EXPECTED_ACTIONS = [
     },
 ]
 
+# Collection-level actions have no record ID and are invoked through Endpoint.action().
+EXPECTED_COLLECTION_ACTIONS = [
+    {
+        "app": "assets",
+        "resource": "asset-types",
+        "name": "create-preview",
+        "method": "POST",
+        "path": "/api/assets/asset-types/create-preview/",
+    },
+]
+
 
 def test_contract_fixture_pins_source_inventory_and_lifecycle_actions() -> None:
     contract = json.loads(FIXTURE_PATH.read_text(encoding="utf-8"))
 
     assert contract["source"] == {
-        "repository": "itambox/itambox-webapp",
+        "repository": "itambox-community/itambox-webapp",
         "sha": SOURCE_SHA,
         "openapi": "3.0.3",
-        "version": "1.0.0-beta.1",
+        "version": "1.0.0-beta.6",
     }
     assert contract["apps"] == list(BUILT_IN_APPS)
     assert contract["resources"]["assets"]["assets"]["collection"] == {
@@ -138,6 +261,7 @@ def test_contract_fixture_pins_source_inventory_and_lifecycle_actions() -> None:
             "q",
             "requestable",
             "site",
+            "specification",
             "start",
             "status",
             "supplier",
@@ -146,3 +270,30 @@ def test_contract_fixture_pins_source_inventory_and_lifecycle_actions() -> None:
         ],
     }
     assert contract["actions"] == EXPECTED_ACTIONS
+    assert contract["collection_actions"] == EXPECTED_COLLECTION_ACTIONS
+
+
+def test_contract_action_inventory_equals_pin_so_drift_fails_loudly() -> None:
+    contract = json.loads(FIXTURE_PATH.read_text(encoding="utf-8"))
+
+    assert len(contract["actions"]) == 30
+    assert len(contract["collection_actions"]) == 1
+    fixture_keys = {
+        (item["app"], item["resource"], item["name"], item["method"])
+        for item in contract["actions"]
+    }
+    pinned_keys = {
+        (item["app"], item["resource"], item["name"], item["method"]) for item in EXPECTED_ACTIONS
+    }
+    assert len(fixture_keys) == len(contract["actions"]), "duplicate detail action identity"
+    assert fixture_keys == pinned_keys
+
+    fixture_collection_keys = {
+        (item["app"], item["resource"], item["name"], item["method"])
+        for item in contract["collection_actions"]
+    }
+    pinned_collection_keys = {
+        (item["app"], item["resource"], item["name"], item["method"])
+        for item in EXPECTED_COLLECTION_ACTIONS
+    }
+    assert fixture_collection_keys == pinned_collection_keys

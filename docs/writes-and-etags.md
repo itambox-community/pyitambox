@@ -72,10 +72,12 @@ result = asset.action(
 
 Action return values follow the actual response: records and record lists are mapped when IDs are present, plain mappings and text are preserved, and `204` returns `None` while still refreshing the record ETag when the response supplies one.
 
+Beta.6 added typed wrappers for `AssetDisposals.cancel`, the `AssetTypes` composition/category-default/specification actions, `Categories.default_fieldsets`/`replace_default_fieldsets`, and `CustomFieldChoiceSets`/`CustomFieldChoices` actions (`choices`, `deprecate`, `reorder`). They use the same `invoke_action` primitive and the same ETag/response-shape rules as the earlier lifecycle wrappers.
+
 ## Token boundaries and safety
 
 Use a write-enabled token only for a workflow that needs mutation. Keep tokens tenant-bound and least-privileged. No write guide contains a real credential, and the test suite uses response mocks rather than a persistent ITAMbox environment.
 
 ## Compatibility and non-goals
 
-These semantics target ITAMbox `1.0.0-beta.1` and inspected source/OpenAPI SHA `3472438926276c3dc580f2d7559a7bdeefb7a01c`. GraphQL, SCIM, async transport, generated schema-model bulk, retries, plugin discovery, PyPI publication, releases, and live demo writes are not v0.1 features.
+These semantics target ITAMbox `1.0.0-beta.6` and inspected source/OpenAPI SHA `7b904805064cab5dbf83966439b3da2661c6a01c`. See [Compatibility](compatibility.md) for the full support statement. GraphQL, SCIM, async transport, generated schema-model bulk, retries, plugin discovery, PyPI publication, releases, and live demo writes remain deferred.

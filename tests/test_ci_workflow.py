@@ -31,3 +31,4 @@ def test_ci_workflow_declares_python_matrix_and_quality_gates() -> None:
 
     build_commands = "\n".join(step.get("run", "") for step in jobs["build"]["steps"])
     assert "uv build" in build_commands
+    assert "py.typed" in build_commands

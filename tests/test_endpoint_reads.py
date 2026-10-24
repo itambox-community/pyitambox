@@ -423,3 +423,103 @@ def test_strict_filters_match_openapi_paths_when_api_is_mounted_under_subpath() 
         )
 
         assert list(client.assets.assets.filter(status="active", limit=1)) == []
+
+
+def test_strict_filters_accept_the_beta6_specification_filter_on_assets() -> None:
+    from pyitambox import api
+
+    schema_url = "https://itam.example.test/api/schema/openapi.json"
+    collection_url = "https://itam.example.test/api/assets/assets/"
+    schema = {
+        "openapi": "3.0.3",
+        "paths": {
+            "/api/assets/assets/": {
+                "get": {
+                    "parameters": [
+                        {"name": "limit", "in": "query"},
+                        {"name": "start", "in": "query"},
+                        {"name": "specification", "in": "query"},
+                    ]
+                }
+            }
+        },
+    }
+    with responses.RequestsMock() as mocked:
+        mocked.add(responses.GET, schema_url, json=schema, status=200)
+        mocked.add(
+            responses.GET,
+            collection_url,
+            json={"count": 0, "count_capped": False, "next": None, "results": []},
+            status=200,
+        )
+        client = api("https://itam.example.test", token="opaque-token", strict_filters=True)
+
+        assert list(client.assets.assets.filter(specification="ram=16gb")) == []
+
+
+def test_strict_filters_accept_supplier_but_reject_the_retired_provider_name() -> None:
+    from pyitambox import api
+    from pyitambox.exceptions import ParameterValidationError
+
+    schema_url = "https://itam.example.test/api/schema/openapi.json"
+    collection_url = "https://itam.example.test/api/assets/warranties/"
+    schema = {
+        "openapi": "3.0.3",
+        "paths": {
+            "/api/assets/warranties/": {
+                "get": {
+                    "parameters": [
+                        {"name": "limit", "in": "query"},
+                        {"name": "start", "in": "query"},
+                        {"name": "supplier", "in": "query"},
+                    ]
+                }
+            }
+        },
+    }
+    with responses.RequestsMock() as mocked:
+        mocked.add(responses.GET, schema_url, json=schema, status=200)
+        mocked.add(
+            responses.GET,
+            collection_url,
+            json={"count": 0, "count_capped": False, "next": None, "results": []},
+            status=200,
+        )
+        client = api("https://itam.example.test", token="opaque-token", strict_filters=True)
+
+        assert list(client.assets.warranties.filter(supplier=3)) == []
+
+        with pytest.raises(ParameterValidationError, match="provider"):
+            client.assets.warranties.filter(provider=3)
+
+
+def test_strict_filters_accept_the_beta6_suppliers_is_active_filter() -> None:
+    from pyitambox import api
+
+    schema_url = "https://itam.example.test/api/schema/openapi.json"
+    collection_url = "https://itam.example.test/api/assets/suppliers/"
+    schema = {
+        "openapi": "3.0.3",
+        "paths": {
+            "/api/assets/suppliers/": {
+                "get": {
+                    "parameters": [
+                        {"name": "limit", "in": "query"},
+                        {"name": "start", "in": "query"},
+                        {"name": "is_active", "in": "query"},
+                    ]
+                }
+            }
+        },
+    }
+    with responses.RequestsMock() as mocked:
+        mocked.add(responses.GET, schema_url, json=schema, status=200)
+        mocked.add(
+            responses.GET,
+            collection_url,
+            json={"count": 0, "count_capped": False, "next": None, "results": []},
+            status=200,
+        )
+        client = api("https://itam.example.test", token="opaque-token", strict_filters=True)
+
+        assert list(client.assets.suppliers.filter(is_active=True)) == []

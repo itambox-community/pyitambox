@@ -93,6 +93,7 @@ def build_contract(document: dict[str, Any], source_sha: str) -> dict[str, Any]:
 
     resources: dict[str, dict[str, Any]] = {app: {} for app in BUILT_IN_APPS}
     actions: list[dict[str, str]] = []
+    collection_actions: list[dict[str, str]] = []
     for path in sorted(paths):
         parts = path.strip("/").split("/")
         if len(parts) < 3 or parts[0] != "api" or parts[1] not in resources:
@@ -105,14 +106,29 @@ def build_contract(document: dict[str, Any], source_sha: str) -> dict[str, Any]:
             resources[app].setdefault("__paths", {})[path] = path_item
         elif len(parts) == 4 and parts[3] == "{id}" and "{" not in resource:
             resources[app].setdefault("__details", {})[resource] = (path, path_item)
-        elif len(parts) == 5 and parts[3] == "{id}" and "{" not in resource:
+        elif len(parts) == 4 and "{" not in resource and "{" not in parts[3]:
+            for method in HTTP_METHODS:
+                if method in path_item:
+                    collection_actions.append(
+                        {
+                            "app": app,
+                            "resource": resource,
+                            "name": parts[3],
+                            "method": method.upper(),
+                            "path": path,
+                        }
+                    )
+        elif len(parts) >= 5 and parts[3] == "{id}" and "{" not in resource:
+            if any("{" in part for part in parts[4:]):
+                continue
+            action_name = "/".join(parts[4:])
             for method in HTTP_METHODS:
                 if method in path_item:
                     actions.append(
                         {
                             "app": app,
                             "resource": resource,
-                            "name": parts[4],
+                            "name": action_name,
                             "method": method.upper(),
                             "path": path,
                         }
@@ -140,7 +156,7 @@ def build_contract(document: dict[str, Any], source_sha: str) -> dict[str, Any]:
 
     return {
         "source": {
-            "repository": "itambox/itambox-webapp",
+            "repository": "itambox-community/itambox-webapp",
             "sha": source_sha,
             "openapi": document.get("openapi"),
             "version": document.get("info", {}).get("version"),
@@ -148,6 +164,9 @@ def build_contract(document: dict[str, Any], source_sha: str) -> dict[str, Any]:
         "apps": list(BUILT_IN_APPS),
         "resources": normalized_resources,
         "actions": sorted(actions, key=lambda item: (item["path"], item["method"])),
+        "collection_actions": sorted(
+            collection_actions, key=lambda item: (item["path"], item["method"])
+        ),
     }
 
 

@@ -16,11 +16,12 @@ limitations under the License.
 
 from __future__ import annotations
 
+import json
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any
 from urllib.parse import urlsplit
 
-from .response import Record, RecordSet
+from .response import Record, RecordSet, validate_action_path
 
 if TYPE_CHECKING:
     from ..api import Api
@@ -228,6 +229,54 @@ class Endpoint:
         if isinstance(result, Mapping):
             return self.return_obj(dict(result), etag=response.etag)
         return None
+
+    def action(
+        self,
+        name: str,
+        *,
+        method: str = "POST",
+        data: Any = None,
+        etag: str | None = None,
+    ) -> Any:
+        """Invoke one schema-defined collection action without a record ID."""
+        from ..exceptions import ParameterValidationError
+        from .query import Request
+
+        action_path = validate_action_path(name)
+        verb = method.upper()
+        if verb not in {"GET", "POST", "PUT", "PATCH", "DELETE"}:
+            raise ParameterValidationError(f"unsupported action HTTP method: {method}")
+        headers = {"If-Match": etag} if etag else None
+        response = Request(self.api, f"{self.url}{action_path}/").send(verb, data, headers=headers)
+        return self._action_response_data(response)
+
+    def _action_response_data(self, response: Any) -> Any:
+        """Decode one action response while preserving JSON, text, and 204 shapes."""
+        if response.status_code == 204:
+            return None
+        raw_result = response.data
+        if "json" in response.headers.get("Content-Type", "").lower():
+            result = json.loads(raw_result) if isinstance(raw_result, str) else raw_result
+        else:
+            result = raw_result
+        return self._action_result(result, response.etag)
+
+    def _action_result(self, result: Any, etag: str | None) -> Any:
+        if isinstance(result, Mapping):
+            values = dict(result)
+            if values.get("id") is not None:
+                return self.return_obj(values, etag=etag)
+            return values
+        if isinstance(result, list):
+            return [
+                self.return_obj(dict(item))
+                if isinstance(item, Mapping) and item.get("id") is not None
+                else dict(item)
+                if isinstance(item, Mapping)
+                else item
+                for item in result
+            ]
+        return result
 
     def _detail_etag(self, identifier: Any) -> str:
         from ..exceptions import ParameterValidationError

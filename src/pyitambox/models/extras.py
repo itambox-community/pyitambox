@@ -30,3 +30,19 @@ class WebhookDeliveries(Record):
 class WebhookEndpoints(Record):
     def test(self, data: Any = None, *, etag: str | bool | None = None, **fields: Any) -> Any:
         return invoke_action(self, "test", data=data, etag=etag, fields=fields)
+
+
+class CustomFieldChoiceSets(Record):
+    def choices(self, data: Any = None, *, etag: str | bool | None = None, **fields: Any) -> Any:
+        return invoke_action(self, "choices", data=data, etag=etag, fields=fields)
+
+    def deprecate(self, data: Any = None, *, etag: str | bool | None = None, **fields: Any) -> Any:
+        return invoke_action(self, "deprecate", data=data, etag=etag, fields=fields)
+
+    def reorder(self, data: Any = None, *, etag: str | bool | None = None, **fields: Any) -> Any:
+        return invoke_action(self, "reorder", data=data, etag=etag, fields=fields)
+
+
+class CustomFieldChoices(Record):
+    def deprecate(self, data: Any = None, *, etag: str | bool | None = None, **fields: Any) -> Any:
+        return invoke_action(self, "deprecate", data=data, etag=etag, fields=fields)
