@@ -26,3 +26,21 @@ When code scanning becomes available, either through GitHub Advanced Security fo
 | _none_ | | | | |
 
 Workflow-level exclusions (`paths-ignore`, query filters in a CodeQL configuration file, or changes to the executed query suite) require an entry in this table explaining why the narrower scope is correct. Blanket suppressions are not accepted.
+
+## Dependency scanning
+
+- `.github/dependabot.yml` configures weekly Dependabot updates for the `uv` ecosystem, which updates `pyproject.toml` and `uv.lock` together so `uv sync --locked` keeps working, and for `github-actions`. Dependabot alerts and security updates are enabled for the repository.
+- The `dependencies` job in `.github/workflows/ci.yml` exports the locked dependency set (`uv export --frozen --all-groups --no-hashes --no-emit-project`) and runs `pip-audit` 2.10.1 against it with `--strict`. A known vulnerability, an unresolved requirement, or an audit error fails the job.
+- The gate has no ignore list. Remediation is `uv lock --upgrade-package <name>` followed by the full suite; an advisory that cannot be fixed that way needs a row in the accepted-results table above with the advisory ID, the affected package, the owner, and a review date.
+
+## Secret scanning
+
+- The `secrets` job in `.github/workflows/ci.yml` installs gitleaks 8.30.1 from its GitHub release, verifies the archive against the release checksum file before extracting it, and runs `gitleaks detect --no-git --source . --config .gitleaks.toml --redact --exit-code 1`.
+- Before the repository scan, the job plants a synthetic AWS access key in a temporary directory outside the checkout, asserts that gitleaks rejects it (exit code 1), and asserts that the redacted output does not contain the key. A gate that stops failing or starts echoing the secret fails the job.
+- `.gitleaks.toml` extends the default rule set and allowlists exactly one value: the inspected ITAMbox contract revision SHA (`7b904805064cab5dbf83966439b3da2661c6a01c`), a public commit identifier that the generic API-key rule mistakes for a credential. Any further allowlist entry needs a row in the accepted-results table above with a justification and a review date.
+
+## Trust boundaries
+
+- No gate stores a long-lived credential. The CodeQL action uses the workflow token with read-only permissions, gitleaks is pinned to a release whose archive checksum is verified inside the job, and pip-audit only reads the exported requirement set.
+- Outbound network access from the scan jobs goes to the GitHub release download, the OSV advisory data used by pip-audit, and PyPI metadata for the installed packages.
+- None of the scan jobs writes to the repository or to a deployed ITAMbox instance.

@@ -1,0 +1,22 @@
+# Dependabot keeps the locked Python dependency graph and the pinned GitHub Actions
+# versions visible and updatable. The uv ecosystem updates pyproject.toml and uv.lock
+# together, which the pip ecosystem does not (its PRs break `uv sync --locked`).
+version: 2
+updates:
+  - package-ecosystem: "uv"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "08:00"
+      timezone: "Europe/Berlin"
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "08:00"
+      timezone: "Europe/Berlin"
+    open-pull-requests-limit: 5
