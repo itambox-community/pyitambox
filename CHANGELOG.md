@@ -6,6 +6,7 @@ All notable changes to pyitambox are documented here.
 
 ### Added
 
+- CI: `twine check` metadata validation for the built distributions, a clean-environment wheel install with a public API smoke test, a Windows development smoke job on Python 3.12, Node 24 action majors, and a workflow contract test that pins these jobs.
 - Typed action wrappers for the ITAMbox `1.0.0-beta.6` surface:
   - `AssetDisposals.cancel`;
   - `AssetTypes.apply_category_defaults`, `apply_category_defaults_preview`, `composition` (PUT), `composition_preview`, `specification_definition` (GET), `specification_history_cleanup`, `specification_history_cleanup_preview`;

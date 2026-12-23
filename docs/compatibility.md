@@ -10,7 +10,7 @@ This is a pin, not a range. Package API compatibility is a separate concern from
 
 ## Supported Python
 
-Python 3.12, 3.13, and 3.14, matching the CI build matrix and the `requires-python` constraint in `pyproject.toml`.
+Python 3.12, 3.13, and 3.14, matching the CI build matrix and the `requires-python` constraint in `pyproject.toml`. The full suite runs on Linux for all three versions; the native Windows development path is smoked on Python 3.12 in CI.
 
 ## Stable, Beta, and deferred in this client
 
