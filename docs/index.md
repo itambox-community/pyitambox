@@ -18,6 +18,7 @@ The API is still prerelease. The client uses dynamic records and a compact contr
 - [Usage and configuration](usage.md) — installation, public imports, authentication, tenant boundaries, sessions, timeouts, choices, and actions.
 - [Pagination and counts](pagination.md) — lazy iteration, keyset/offset selection, query controls, and capped counts.
 - [Writes and ETags](writes-and-etags.md) — detail writes, list-origin records, preconditions, bulk operations, and lifecycle mutations.
+- [Security analysis and alert handling](security.md) — CodeQL analysis, gate output, triage procedure, and accepted results.
 
 ## Safety boundaries
 

@@ -90,6 +90,7 @@ See the focused guides:
 - [Usage and configuration](docs/usage.md)
 - [Pagination and counts](docs/pagination.md)
 - [Writes and ETags](docs/writes-and-etags.md)
+- [Security analysis and alert handling](docs/security.md)
 - [Documentation index](docs/index.md)
 
 ## Compatibility and provenance
