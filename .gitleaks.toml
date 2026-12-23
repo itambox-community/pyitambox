@@ -1,0 +1,15 @@
+# gitleaks configuration for the repository secret gate.
+#
+# The default rule set stays active. The only allowlisted value is the inspected
+# ITAMbox contract revision SHA, a public commit identifier that the
+# generic-api-key rule mistakes for a credential. Any further entry needs a
+# justification and a review date in docs/security.md.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Pinned ITAMbox contract revision SHA recorded in docs/compatibility.md and docs/index.md."
+regexTarget = "line"
+regexes = [
+  '''7b904805064cab5dbf83966439b3da2661c6a01c''',
+]

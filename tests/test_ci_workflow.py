@@ -80,3 +80,31 @@ def test_build_job_validates_metadata_and_clean_installs_the_wheel() -> None:
     assert 'cd "$RUNNER_TEMP"' in commands
     assert "from pyitambox import Api, Record, RecordSet, api" in commands
     assert "clean wheel install smoke passed" in commands
+
+
+def test_dependency_scan_job_audits_the_locked_export() -> None:
+    job = _workflow()["jobs"]["dependencies"]
+
+    commands = _commands(job)
+    assert "uv export --frozen --all-groups --no-hashes --no-emit-project" in commands
+    assert '--output-file "$RUNNER_TEMP/requirements.txt"' in commands
+    assert "uvx pip-audit==2.10.1" in commands
+    assert '--requirement "$RUNNER_TEMP/requirements.txt"' in commands
+    assert "--strict" in commands
+
+
+def test_secret_scan_job_verifies_gitleaks_and_proves_fail_closed() -> None:
+    job = _workflow()["jobs"]["secrets"]
+
+    install = next(
+        step for step in job["steps"] if step["name"] == "Install checksum-verified gitleaks"
+    )
+    assert install["env"]["GITLEAKS_VERSION"] == "8.30.1"
+
+    commands = _commands(job)
+    assert "sha256sum -c -" in commands
+    assert "--redact" in commands
+    assert "--exit-code 1" in commands
+    assert "gitleaks accepted a planted secret" in commands
+    assert "gitleaks echoed the planted secret" in commands
+    assert "gitleaks detect --no-git --source . --config .gitleaks.toml" in commands

@@ -8,6 +8,8 @@ All notable changes to pyitambox are documented here.
 
 - CI: `twine check` metadata validation for the built distributions, a clean-environment wheel install with a public API smoke test, a Windows development smoke job on Python 3.12, Node 24 action majors, and a workflow contract test that pins these jobs.
 - CodeQL analysis for Python and GitHub Actions (`codeql.yml`): SARIF results are kept as workflow artifacts and gated by `scripts/check_codeql_sarif.py`, because code-scanning upload requires GitHub Advanced Security that this private repository does not have; `docs/security.md` records the triage procedure.
+- Dependency scanning: the `dependencies` CI job exports the locked dependency set and fails on any `pip-audit` finding; `.github/dependabot.yml` enables weekly `uv` and `github-actions` updates.
+- Secret scanning: the `secrets` CI job installs checksum-verified gitleaks 8.30.1, proves fail-closed redaction with a planted synthetic key, and scans the repository with `.gitleaks.toml`.
 - Typed action wrappers for the ITAMbox `1.0.0-beta.6` surface:
   - `AssetDisposals.cancel`;
   - `AssetTypes.apply_category_defaults`, `apply_category_defaults_preview`, `composition` (PUT), `composition_preview`, `specification_definition` (GET), `specification_history_cleanup`, `specification_history_cleanup_preview`;
@@ -24,6 +26,7 @@ All notable changes to pyitambox are documented here.
 
 ### Changed
 
+- Locked `certifi` to `2026.11.20` and `urllib3` to `2.8.1` to clear PYSEC-2026-4320, PYSEC-2026-4175, PYSEC-2026-4176, and PYSEC-2026-4177; the new dependency gate fails on the previous versions.
 - Regenerated `tests/fixtures/openapi_contract.json` from ITAMbox `1.0.0-beta.6` (commit `7b904805064cab5dbf83966439b3da2661c6a01c`), re-pinning `tests/test_openapi_contract.py` to the new source block, 30 detail action operations, and one collection action. The generator now captures nested detail action paths and collection-level actions instead of dropping them silently.
 - `scripts/update_openapi_contract.py` now records `source.repository` as `itambox-community/itambox-webapp`, matching the upstream repository rename.
 - The `provider` filter on `assets.warranties` and `subscriptions.subscriptions` was renamed to `supplier` by the server; strict-filter validation follows the rename.

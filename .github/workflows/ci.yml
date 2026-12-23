@@ -124,3 +124,70 @@ jobs:
           assert RecordSet is not None
           print("clean wheel install smoke passed")
           PY
+
+  dependencies:
+    name: Dependency vulnerability scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Export the locked dependency set
+        run: >-
+          uv export --frozen --all-groups --no-hashes --no-emit-project
+          --output-file "$RUNNER_TEMP/requirements.txt"
+      - name: Audit the locked dependencies
+        run: >-
+          uvx pip-audit==2.10.1
+          --requirement "$RUNNER_TEMP/requirements.txt"
+          --strict
+
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+      - name: Install checksum-verified gitleaks
+        env:
+          GITLEAKS_VERSION: "8.30.1"
+        run: |
+          archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          checksums="gitleaks_${GITLEAKS_VERSION}_checksums.txt"
+          release="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
+          mkdir -p "$RUNNER_TEMP/gitleaks"
+          curl -sSfL -o "$RUNNER_TEMP/gitleaks/$archive" "$release/$archive"
+          curl -sSfL -o "$RUNNER_TEMP/gitleaks/$checksums" "$release/$checksums"
+          (cd "$RUNNER_TEMP/gitleaks" && grep " $archive\$" "$checksums" | sha256sum -c -)
+          tar -xzf "$RUNNER_TEMP/gitleaks/$archive" -C "$RUNNER_TEMP/gitleaks" gitleaks
+          echo "$RUNNER_TEMP/gitleaks" >> "$GITHUB_PATH"
+      - name: Prove the secret gate fails closed without printing the secret
+        run: |
+          fixture_dir="$RUNNER_TEMP/secret-gate-fixture"
+          mkdir -p "$fixture_dir"
+          secret="AKIA$(printf 'ABCDEFGHIJKLMNOP')"
+          printf 'aws_access_key_id = "%s"\n' "$secret" > "$fixture_dir/leak.txt"
+          set +e
+          output="$(gitleaks detect --no-git --source "$fixture_dir" --config .gitleaks.toml --redact --exit-code 1 --no-banner 2>&1)"
+          status=$?
+          set -e
+          if [ "$status" -eq 0 ]; then
+            echo "::error::gitleaks accepted a planted secret"
+            exit 1
+          fi
+          if printf '%s' "$output" | grep -Fq "$secret"; then
+            echo "::error::gitleaks echoed the planted secret"
+            exit 1
+          fi
+          echo "planted secret rejected and redacted"
+      - name: Scan the repository for committed secrets
+        run: >-
+          gitleaks detect --no-git --source . --config .gitleaks.toml
+          --redact --exit-code 1 --no-banner
