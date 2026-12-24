@@ -25,12 +25,13 @@ from .exceptions import (
     ParameterValidationError,
     PreconditionFailedError,
     PreconditionRequiredError,
+    ReadOnlyResourceError,
     RequestError,
     TransportError,
     ValidationError,
 )
 
-__version__ = "0.2.0"
+__version__ = "0.3.0rc1"
 
 
 __all__ = [
@@ -43,6 +44,7 @@ __all__ = [
     "ParameterValidationError",
     "PreconditionFailedError",
     "PreconditionRequiredError",
+    "ReadOnlyResourceError",
     "Record",
     "RecordSet",
     "RequestError",

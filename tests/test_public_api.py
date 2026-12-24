@@ -57,6 +57,7 @@ EXPECTED_PUBLIC_EXPORTS = [
     "ParameterValidationError",
     "PreconditionFailedError",
     "PreconditionRequiredError",
+    "ReadOnlyResourceError",
     "Record",
     "RecordSet",
     "RequestError",

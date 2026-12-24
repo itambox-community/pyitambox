@@ -74,10 +74,14 @@ Action return values follow the actual response: records and record lists are ma
 
 Beta.6 added typed wrappers for `AssetDisposals.cancel`, the `AssetTypes` composition/category-default/specification actions, `Categories.default_fieldsets`/`replace_default_fieldsets`, and `CustomFieldChoiceSets`/`CustomFieldChoices` actions (`choices`, `deprecate`, `reorder`). They use the same `invoke_action` primitive and the same ETag/response-shape rules as the earlier lifecycle wrappers.
 
+## Read-only resources
+
+`compliance.custody-receipts` is read-only in the pinned ITAMbox 1.3.0 contract. Collection/detail GET remains available, but all seven former collection/detail write operations raise `ReadOnlyResourceError` before transport. High-level save, delete, bulk, and action helpers fail before ETag acquisition; generic and low-level requests are stopped by the transport guard as well. Other resources retain the ETag behavior above.
+
 ## Token boundaries and safety
 
 Use a write-enabled token only for a workflow that needs mutation. Keep tokens tenant-bound and least-privileged. No write guide contains a real credential, and the test suite uses response mocks rather than a persistent ITAMbox environment.
 
 ## Compatibility and non-goals
 
-These semantics target ITAMbox `1.0.0-beta.6` and inspected source/OpenAPI SHA `7b904805064cab5dbf83966439b3da2661c6a01c`. See [Compatibility](compatibility.md) for the full support statement. GraphQL, SCIM, async transport, generated schema-model bulk, retries, plugin discovery, PyPI publication, releases, and live demo writes remain deferred.
+These semantics target client release `v0.3.0rc1`, ITAMbox `1.3.0`, and source/OpenAPI SHA `21ce9213fc4d6277c4d84c13ee1470ac9fc178c2`. See [Compatibility](compatibility.md) for the full support statement. GraphQL, SCIM, async transport, generated schema-model bulk, retries, plugin discovery, signature-provider configuration, PyPI publication, release automation, and live demo writes remain deferred.

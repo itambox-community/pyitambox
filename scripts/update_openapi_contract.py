@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 from pathlib import Path
 from typing import Any
@@ -24,6 +25,17 @@ BUILT_IN_APPS = (
     "users",
 )
 HTTP_METHODS = ("get", "post", "put", "patch", "delete", "options", "head")
+PINNED_COMPONENT_SCHEMAS = (
+    "AssetResource",
+    "AssetResourceRequest",
+    "PatchedAssetResourceRequest",
+    "CustodyReceipt",
+    "LicenseSeatAssignment",
+)
+PINNED_ABSENT_COMPONENT_SCHEMAS = (
+    "CustodyReceiptRequest",
+    "PatchedCustodyReceiptRequest",
+)
 
 
 def _parse_args() -> argparse.Namespace:
@@ -86,7 +98,9 @@ def _operation_summary(
     return {"path": path, "methods": _methods(path_item), "parameters": parameters}
 
 
-def build_contract(document: dict[str, Any], source_sha: str) -> dict[str, Any]:
+def build_contract(
+    document: dict[str, Any], source_sha: str, *, schema_sha256: str
+) -> dict[str, Any]:
     paths = document.get("paths")
     if not isinstance(paths, dict):
         raise ValueError("OpenAPI document has no paths mapping")
@@ -154,13 +168,24 @@ def build_contract(document: dict[str, Any], source_sha: str) -> dict[str, Any]:
                     "detail": _operation_summary(detail_path, detail_item, document)
                 }
 
+    components = document.get("components", {}).get("schemas", {})
+    missing = [name for name in PINNED_COMPONENT_SCHEMAS if name not in components]
+    if missing:
+        raise ValueError("Pinned component schemas are missing: " + ", ".join(missing))
     return {
         "source": {
             "repository": "itambox-community/itambox-webapp",
             "sha": source_sha,
+            "schema_sha256": schema_sha256,
             "openapi": document.get("openapi"),
             "version": document.get("info", {}).get("version"),
         },
+        "component_schemas": {
+            name: components[name] for name in PINNED_COMPONENT_SCHEMAS if name in components
+        },
+        "absent_component_schemas": [
+            name for name in PINNED_ABSENT_COMPONENT_SCHEMAS if name not in components
+        ],
         "apps": list(BUILT_IN_APPS),
         "resources": normalized_resources,
         "actions": sorted(actions, key=lambda item: (item["path"], item["method"])),
@@ -172,8 +197,13 @@ def build_contract(document: dict[str, Any], source_sha: str) -> dict[str, Any]:
 
 def main() -> None:
     args = _parse_args()
-    document = yaml.safe_load(args.schema_path.read_text(encoding="utf-8"))
-    contract = build_contract(document, args.source_sha)
+    schema_bytes = args.schema_path.read_bytes()
+    document = yaml.safe_load(schema_bytes)
+    contract = build_contract(
+        document,
+        args.source_sha,
+        schema_sha256=hashlib.sha256(schema_bytes).hexdigest(),
+    )
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(
         json.dumps(contract, indent=2, ensure_ascii=False, sort_keys=False) + "\n",

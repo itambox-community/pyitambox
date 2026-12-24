@@ -22,6 +22,7 @@ def test_public_exceptions_are_exported() -> None:
     assert pyitambox.ContentError is not None
     assert pyitambox.ParameterValidationError is not None
     assert pyitambox.PreconditionFailedError is not None
+    assert pyitambox.ReadOnlyResourceError is not None
     assert pyitambox.CountCappedError is not None
 
 

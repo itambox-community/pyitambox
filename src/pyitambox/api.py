@@ -16,15 +16,20 @@ limitations under the License.
 
 from __future__ import annotations
 
+import re
 from typing import Any, cast
-from urllib.parse import urlsplit, urlunsplit
+from urllib.parse import parse_qsl, urljoin, urlsplit, urlunsplit
 
 import requests
+from requests.utils import unquote_unreserved
 
 from .core.app import App
 from .core.query import ResponseData
 
 _MISSING = object()
+_READ_ONLY_RESOURCES = frozenset({("compliance", "custody-receipts")})
+_WRITE_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
+_UNSUPPORTED_QUERY_CONTROLS = frozenset({"brief", "fields", "omit"})
 
 
 BUILT_IN_APPS = (
@@ -102,6 +107,50 @@ class Api:
     def _request_json(self, method: str, url: str, *, timeout: float | None = None) -> Any:
         return self._request(method, url, timeout=timeout).data
 
+    def _reject_resource_mutation(self, method: str, url: str) -> None:
+        self._validate_request_target(method, url)
+
+    def _pagination_url(self, current_url: str, next_url: str) -> str:
+        candidate = urljoin(current_url, next_url)
+        self._validate_request_target("GET", candidate)
+        return candidate
+
+    def _validate_request_target(
+        self,
+        method: str,
+        url: str,
+        params: dict[str, Any] | None = None,
+    ) -> None:
+        secrets = (self.token,) if self.token else ()
+        try:
+            _reject_read_only_mutation(method, url, secrets=secrets)
+            _reject_unsupported_query_controls(url, params)
+            base = urlsplit(self.base_url)
+            candidate = urlsplit(url)
+            if candidate.scheme or candidate.netloc:
+                if (candidate.scheme.lower(), candidate.hostname, candidate.port) != (
+                    base.scheme.lower(),
+                    base.hostname,
+                    base.port,
+                ):
+                    from .exceptions import ParameterValidationError
+
+                    raise ParameterValidationError(
+                        "Request URL origin does not match the configured ITAMbox API"
+                    )
+                base_path = _canonical_path(base.path)
+                candidate_path = _canonical_path(candidate.path)
+                if not candidate_path.startswith(base_path):
+                    from .exceptions import ParameterValidationError
+
+                    raise ParameterValidationError(
+                        "Request URL path is outside the configured ITAMbox API"
+                    )
+        except ValueError as exc:
+            from .exceptions import ParameterValidationError
+
+            raise ParameterValidationError(f"Invalid request URL: {exc}") from None
+
     def _request(
         self,
         method: str,
@@ -115,6 +164,7 @@ class Api:
         expect_json: bool = True,
         timeout: float | None = None,
     ) -> ResponseData:
+        self._validate_request_target(method, url, params)
         request_headers = self._headers()
         if headers:
             request_headers.update(headers)
@@ -224,6 +274,53 @@ class Api:
         if self._openapi_cache is _MISSING:
             self._openapi_cache = self._request_json("GET", f"{self.base_url}schema/openapi.json")
         return cast(dict[str, Any], self._openapi_cache)
+
+
+def _canonical_path(path: str) -> str:
+    decoded = unquote_unreserved(path)
+    if re.search(r"%(?:2f|5c)", decoded, flags=re.IGNORECASE):
+        raise ValueError("Encoded path separators are not supported")
+    trailing_slash = decoded.endswith("/")
+    segments: list[str] = []
+    for segment in decoded.split("/"):
+        if segment in {"", "."}:
+            continue
+        if segment == "..":
+            if segments:
+                segments.pop()
+            continue
+        segments.append(segment)
+    canonical = "/" + "/".join(segments)
+    if trailing_slash and not canonical.endswith("/"):
+        canonical += "/"
+    return canonical
+
+
+def _reject_read_only_mutation(method: str, url: str, *, secrets: tuple[str, ...] = ()) -> None:
+    verb = method.upper()
+    if verb not in _WRITE_METHODS:
+        return
+    path = _canonical_path(urlsplit(url).path)
+    api_index = path.rfind("/api/")
+    if api_index < 0:
+        return
+    segments = [segment for segment in path[api_index:].split("/") if segment]
+    if len(segments) >= 3 and (segments[1], segments[2]) in _READ_ONLY_RESOURCES:
+        from .exceptions import ReadOnlyResourceError
+
+        raise ReadOnlyResourceError(method=verb, url=url, secrets=secrets)
+
+
+def _reject_unsupported_query_controls(url: str, params: dict[str, Any] | None = None) -> None:
+    names = {key for key, _ in parse_qsl(urlsplit(url).query, keep_blank_values=True)}
+    names.update(key for key, value in (params or {}).items() if value is not None)
+    unsupported = sorted(names & _UNSUPPORTED_QUERY_CONTROLS)
+    if unsupported:
+        from .exceptions import ParameterValidationError
+
+        raise ParameterValidationError(
+            "Query controls are not in the pinned ITAMbox 1.3.0 contract: " + ", ".join(unsupported)
+        )
 
 
 def _normalize_base_url(url: str) -> str:

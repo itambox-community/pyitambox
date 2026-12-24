@@ -2,6 +2,32 @@
 
 All notable changes to pyitambox are documented here.
 
+## [0.3.0rc1] - Unreleased
+
+### Added
+
+- Immutable prerelease identity `v0.3.0rc1`; the annotated tag and prerelease GitHub Release record the full client source SHA.
+- Exact ITAMbox `1.3.0` contract at `21ce9213fc4d6277c4d84c13ee1470ac9fc178c2`, including authoritative schema SHA-256 and pinned component-schema evidence.
+- Offline 1.3.0 mocks for status, auth check, OpenAPI discovery, asset list/detail, keyset/offset pagination, exact/capped counts, nullable license assignments, and custody-receipt reads.
+- `ReadOnlyResourceError` and client-side enforcement for every custody-receipt write path.
+
+### Changed
+
+- Regenerated the contract from ITAMbox `1.3.0`; 70 resources are recorded, with `compliance.signature-provider-configs` present in the schema but explicitly unsupported by this client.
+- `asset_tag` is optional and defaults to `""`; `LicenseSeatAssignment.license` is nullable; custody-receipt responses no longer contain signing `token`.
+- Unsupported `brief`, `fields`, and `omit` controls are rejected before network I/O and removed from supported examples.
+
+### Removed
+
+- All seven custody-receipt write operations: collection POST/PUT/PATCH/DELETE and detail PUT/PATCH/DELETE. Reads remain supported.
+- Presentation of `brief`, `fields`, and `omit` as supported query controls.
+
+### Compatibility
+
+- Supported client release: `v0.3.0rc1` with its recorded full source SHA.
+- Supported ITAMbox server revision: exactly `1.3.0` / `21ce9213fc4d6277c4d84c13ee1470ac9fc178c2`.
+- Offline schema and mock evidence only; no runtime compatibility certification or live writes.
+
 ## [0.2.0] - Unreleased
 
 ### Added

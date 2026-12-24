@@ -6,7 +6,7 @@ from pathlib import Path
 from pyitambox.api import BUILT_IN_APPS
 
 FIXTURE_PATH = Path(__file__).parent / "fixtures" / "openapi_contract.json"
-SOURCE_SHA = "7b904805064cab5dbf83966439b3da2661c6a01c"
+SOURCE_SHA = "21ce9213fc4d6277c4d84c13ee1470ac9fc178c2"
 EXPECTED_ACTIONS = [
     {
         "app": "assets",
@@ -238,8 +238,9 @@ def test_contract_fixture_pins_source_inventory_and_lifecycle_actions() -> None:
     assert contract["source"] == {
         "repository": "itambox-community/itambox-webapp",
         "sha": SOURCE_SHA,
+        "schema_sha256": "dd6e540acf988059f9e2d578764a394f9d01e7442853aafbe55b52a6dff3a6dc",
         "openapi": "3.0.3",
-        "version": "1.0.0-beta.6",
+        "version": "1.3.0",
     }
     assert contract["apps"] == list(BUILT_IN_APPS)
     assert contract["resources"]["assets"]["assets"]["collection"] == {
@@ -268,6 +269,27 @@ def test_contract_fixture_pins_source_inventory_and_lifecycle_actions() -> None:
             "tags",
             "tenant",
         ],
+    }
+    assert contract["resources"]["compliance"]["custody-receipts"] == {
+        "collection": {
+            "path": "/api/compliance/custody-receipts/",
+            "methods": ["GET"],
+            "parameters": [
+                "acceptance_status",
+                "accepted",
+                "asset",
+                "holder",
+                "limit",
+                "offset",
+                "q",
+                "start",
+            ],
+        },
+        "detail": {
+            "path": "/api/compliance/custody-receipts/{id}/",
+            "methods": ["GET"],
+            "parameters": ["id"],
+        },
     }
     assert contract["actions"] == EXPECTED_ACTIONS
     assert contract["collection_actions"] == EXPECTED_COLLECTION_ACTIONS

@@ -102,10 +102,10 @@ client = api(
     token="opaque-token",
     strict_filters=True,
 )
-records = client.assets.assets.filter(status="active", brief=True)
+records = client.assets.assets.filter(status="active", limit=50)
 ```
 
-The validator uses the exact collection `GET` operation, combines path-level and operation-level query parameters, and resolves local parameter `$ref`s. Unknown names fail before the collection request. The compact fixture and update script are pinned to ITAMbox source/OpenAPI revision `7b904805064cab5dbf83966439b3da2661c6a01c`.
+The validator uses the exact collection `GET` operation, combines path-level and operation-level query parameters, and resolves local parameter `$ref`s. Unknown names fail before the collection request. The compact fixture and update script are pinned to ITAMbox `1.3.0` source/OpenAPI revision `21ce9213fc4d6277c4d84c13ee1470ac9fc178c2`. The schema does not define `brief`, `fields`, or `omit`; the client rejects those controls before network I/O rather than implying projection support.
 
 ## Lifecycle actions
 
@@ -147,4 +147,4 @@ HTTP failures are represented by typed public exceptions. `401` maps to `Authent
 
 ## Compatibility
 
-This guide targets ITAMbox `1.0.0-beta.6` and inspected source/OpenAPI SHA `7b904805064cab5dbf83966439b3da2661c6a01c`. See [Compatibility](compatibility.md) for the full support statement. It is not a promise of compatibility with later API revisions.
+This guide targets client release `v0.3.0rc1` and exactly ITAMbox `1.3.0` at source/OpenAPI SHA `21ce9213fc4d6277c4d84c13ee1470ac9fc178c2`. See [Compatibility](compatibility.md) for the full support statement and immutable client release identity. It is not a promise of compatibility with other API revisions.

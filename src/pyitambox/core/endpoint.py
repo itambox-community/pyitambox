@@ -47,6 +47,9 @@ class Endpoint:
         self._choices: dict[str, list[Any]] | None = None
         self._allowed_filter_names: frozenset[str] | None = None
 
+    def _reject_read_only_mutation(self, method: str, url: str | None = None) -> None:
+        self.api._reject_resource_mutation(method, url or self.url)
+
     def return_obj(self, values: dict[str, Any], *, etag: str | None = None) -> Record:
         from ..models.mapper import record_class_for
 
@@ -71,6 +74,7 @@ class Endpoint:
         return self._resolve_parameter(resolved, document)
 
     def _validate_filter_names(self, names: Mapping[str, Any]) -> None:
+        self.api._validate_request_target("GET", self.url, dict(names))
         if not self.api.strict_filters:
             return
         if self._allowed_filter_names is None:
@@ -215,6 +219,7 @@ class Endpoint:
         """Create one or more resources on the collection endpoint."""
         from .query import Request
 
+        self._reject_read_only_mutation("POST")
         if data is not None and fields:
             from ..exceptions import ParameterValidationError
 
@@ -243,6 +248,7 @@ class Endpoint:
         from .query import Request
 
         action_path = validate_action_path(name)
+        self._reject_read_only_mutation(method, f"{self.url}{action_path}/")
         verb = method.upper()
         if verb not in {"GET", "POST", "PUT", "PATCH", "DELETE"}:
             raise ParameterValidationError(f"unsupported action HTTP method: {method}")
@@ -294,6 +300,7 @@ class Endpoint:
         """Bulk-patch records with one optimistic-concurrency header."""
         from .query import Request
 
+        self._reject_read_only_mutation("PATCH")
         if not isinstance(items, list) or not items:
             from ..exceptions import ParameterValidationError
 
@@ -348,6 +355,7 @@ class Endpoint:
         """Bulk-delete records with one ETag header."""
         from .query import Request
 
+        self._reject_read_only_mutation("DELETE")
         if isinstance(items, RecordSet):
             items = list(items)
         if not isinstance(items, list) or not items:

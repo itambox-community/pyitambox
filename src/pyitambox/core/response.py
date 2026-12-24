@@ -19,7 +19,6 @@ from __future__ import annotations
 import re
 from collections.abc import Iterator, Mapping
 from typing import Any, cast
-from urllib.parse import urljoin
 
 _ACTION_SEGMENT_PATTERN = re.compile(r"^[A-Za-z0-9._~-]+$")
 
@@ -221,7 +220,7 @@ class RecordSet:
                     yield self.endpoint.return_obj(dict(item))
             if explicit_offset or not next_url:
                 return
-            current_url = urljoin(current_url, str(next_url))
+            current_url = self.endpoint.api._pagination_url(current_url, str(next_url))
 
 
 class Record:
@@ -316,6 +315,9 @@ class Record:
         if identifier is None:
             raise ParameterValidationError("a record ID is required for action()")
         action_path = validate_action_path(name)
+        self._endpoint._reject_read_only_mutation(
+            method, f"{self._endpoint.url}{identifier}/{action_path}/"
+        )
         verb = method.upper()
         if verb not in {"GET", "POST", "PUT", "PATCH", "DELETE"}:
             raise ParameterValidationError(f"unsupported action HTTP method: {method}")
@@ -349,6 +351,7 @@ class Record:
             from ..exceptions import ParameterValidationError
 
             raise ParameterValidationError("a record ID is required for save()")
+        self._endpoint._reject_read_only_mutation("PATCH", f"{self._endpoint.url}{identifier}/")
         if self._etag is None:
             detail_response = Request(self._api, f"{self._endpoint.url}{identifier}/").get()
             local_values = {key: getattr(self, key) for key in changes}
@@ -390,6 +393,7 @@ class Record:
             from ..exceptions import ParameterValidationError
 
             raise ParameterValidationError("a record ID is required for delete()")
+        self._endpoint._reject_read_only_mutation("DELETE", f"{self._endpoint.url}{identifier}/")
         if self._etag is None:
             detail_response = Request(self._api, f"{self._endpoint.url}{identifier}/").get()
             self._etag = detail_response.etag
