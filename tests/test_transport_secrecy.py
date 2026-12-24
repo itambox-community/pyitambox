@@ -1,9 +1,18 @@
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
 import pytest
 import requests
+
+import pyitambox
+
+_PACKAGE_ROOT = Path(pyitambox.__file__).resolve().parent
+
+
+def _is_library_filename(filename: str) -> bool:
+    return Path(filename).resolve().is_relative_to(_PACKAGE_ROOT)
 
 
 def _assert_library_frames_exclude(error: BaseException, *markers: str) -> None:
@@ -11,7 +20,7 @@ def _assert_library_frames_exclude(error: BaseException, *markers: str) -> None:
     assert traceback_entry is not None
     while traceback_entry is not None:
         frame = traceback_entry.tb_frame
-        if "/pyitambox/" in frame.f_code.co_filename:
+        if _is_library_filename(frame.f_code.co_filename):
             for name, value in frame.f_locals.items():
                 if name == "self":
                     continue
@@ -19,6 +28,16 @@ def _assert_library_frames_exclude(error: BaseException, *markers: str) -> None:
                 for marker in markers:
                     assert marker not in rendered, (frame.f_code.co_name, name)
         traceback_entry = traceback_entry.tb_next
+
+
+def test_library_frame_filter_uses_the_loaded_package_root() -> None:
+    assert _is_library_filename(str(_PACKAGE_ROOT / "api.py"))
+    assert _is_library_filename(str(_PACKAGE_ROOT / "core" / "query.py"))
+    assert not _is_library_filename(__file__)
+    test_name = Path(__file__).name
+    assert not _is_library_filename(str(_PACKAGE_ROOT.parent / "tests" / test_name))
+    checkout_test = _PACKAGE_ROOT.parent.parent / "pyitambox" / "tests" / test_name
+    assert not _is_library_filename(str(checkout_test))
 
 
 class _ErrorSession:
@@ -179,7 +198,7 @@ def test_http_error_severs_raw_response_from_library_traceback_frames() -> None:
     assert response_ref() is not None
     traceback_entry = error.__traceback__
     while traceback_entry is not None:
-        if traceback_entry.tb_frame.f_code.co_filename.endswith("/pyitambox/api.py"):
+        if _is_library_filename(traceback_entry.tb_frame.f_code.co_filename):
             assert not any(
                 isinstance(value, requests.Response)
                 for value in traceback_entry.tb_frame.f_locals.values()
@@ -233,7 +252,7 @@ def test_unexpected_response_parser_error_severs_raw_response_and_request() -> N
     while traceback_entry is not None:
         frame = traceback_entry.tb_frame
         assert "requests/" not in frame.f_code.co_filename
-        if "/pyitambox/" in frame.f_code.co_filename:
+        if _is_library_filename(frame.f_code.co_filename):
             assert not any(
                 isinstance(value, (requests.Response, requests.PreparedRequest))
                 for value in frame.f_locals.values()
@@ -276,7 +295,7 @@ def test_http_error_severs_request_headers_and_body_from_library_frames() -> Non
     traceback_entry = captured.value.__traceback__
     while traceback_entry is not None:
         frame = traceback_entry.tb_frame
-        if "/pyitambox/" in frame.f_code.co_filename:
+        if _is_library_filename(frame.f_code.co_filename):
             for name, value in frame.f_locals.items():
                 if name == "self":
                     continue
@@ -755,7 +774,7 @@ def test_deep_http_error_data_is_discarded_without_retaining_raw_values() -> Non
     while traceback_entry is not None:
         frame = traceback_entry.tb_frame
         assert "requests/" not in frame.f_code.co_filename
-        if "/pyitambox/" in frame.f_code.co_filename:
+        if _is_library_filename(frame.f_code.co_filename):
             assert not any(
                 isinstance(value, (requests.Response, requests.PreparedRequest))
                 for value in frame.f_locals.values()
@@ -790,7 +809,7 @@ def test_content_error_severs_raw_response_and_exception_context() -> None:
     assert not isinstance(error.__context__, requests.RequestException)
     traceback_entry = error.__traceback__
     while traceback_entry is not None:
-        if traceback_entry.tb_frame.f_code.co_filename.endswith("/pyitambox/api.py"):
+        if _is_library_filename(traceback_entry.tb_frame.f_code.co_filename):
             assert not any(
                 isinstance(value, requests.Response)
                 for value in traceback_entry.tb_frame.f_locals.values()
