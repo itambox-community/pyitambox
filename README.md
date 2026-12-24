@@ -2,7 +2,7 @@
 
 `pyitambox` is a synchronous Python 3.12+ REST client for ITAMbox.
 
-This project is `0.3.0rc1`, private, and **not published on PyPI**. Its immutable client release identity is the annotated tag `v0.3.0rc1`; the tag and prerelease GitHub Release record the full client source SHA. It targets exactly ITAMbox `1.3.0` at API/OpenAPI source revision `21ce9213fc4d6277c4d84c13ee1470ac9fc178c2`. The client is intentionally dynamic: records follow the API response instead of shipping generated schema models. See [docs/compatibility.md](docs/compatibility.md) for the full support statement, including supported, conditional, and deferred surfaces.
+This project is `0.3.0rc1`, private, and **not published on PyPI**. Its reserved immutable client release identity is `v0.3.0rc1`; after approval, the annotated tag and prerelease GitHub Release must record the full approved client source SHA. Until then, use a reviewed full commit SHA. It targets exactly ITAMbox `1.3.0` at API/OpenAPI source revision `21ce9213fc4d6277c4d84c13ee1470ac9fc178c2`. The client is intentionally dynamic: records follow the API response instead of shipping generated schema models. See [docs/compatibility.md](docs/compatibility.md) for the full support statement, including supported, conditional, and deferred surfaces.
 
 ## Installation
 
@@ -12,7 +12,7 @@ The only supported installation path today is a reviewed commit from the private
 python -m pip install "git+ssh://git@github.com/itambox-community/pyitambox.git@<reviewed-commit>"
 ```
 
-Pin `<reviewed-commit>` to `v0.3.0rc1` or the full client source SHA recorded in that release, not a branch name, so the installed client's contract pin matches a known state. Do not put an access token in a shell history, URL, README, issue, or source file. Use your normal private-Git credential and SSH-key controls.
+Pin `<reviewed-commit>` to the full approved client source SHA, or to `v0.3.0rc1` after its annotated release records that SHA, not a branch name, so the installed client's contract pin matches a known state. Do not put an access token in a shell history, URL, README, issue, or source file. Use your normal private-Git credential and SSH-key controls.
 
 ## Public factory and client construction
 

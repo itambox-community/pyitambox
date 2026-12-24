@@ -6,7 +6,7 @@ All notable changes to pyitambox are documented here.
 
 ### Added
 
-- Immutable prerelease identity `v0.3.0rc1`; the annotated tag and prerelease GitHub Release record the full client source SHA.
+- Reserved immutable prerelease identity `v0.3.0rc1`; after approval, the annotated tag and prerelease GitHub Release must record the full approved client source SHA.
 - Exact ITAMbox `1.3.0` contract at `21ce9213fc4d6277c4d84c13ee1470ac9fc178c2`, including authoritative schema SHA-256 and pinned component-schema evidence.
 - Offline 1.3.0 mocks for status, auth check, OpenAPI discovery, asset list/detail, keyset/offset pagination, exact/capped counts, nullable license assignments, and custody-receipt reads.
 - `ReadOnlyResourceError` and client-side enforcement for every custody-receipt write path.

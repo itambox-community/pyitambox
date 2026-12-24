@@ -4,7 +4,7 @@
 
 ## Compatibility
 
-This `0.3.0rc1` documentation identifies immutable client release `v0.3.0rc1` and exactly ITAMbox `1.3.0` at source/OpenAPI revision:
+This `0.3.0rc1` documentation reserves immutable client release identity `v0.3.0rc1`, to be tagged from the approved head with its full source SHA, and targets exactly ITAMbox `1.3.0` at source/OpenAPI revision:
 
 `21ce9213fc4d6277c4d84c13ee1470ac9fc178c2`
 
