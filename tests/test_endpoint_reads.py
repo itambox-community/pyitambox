@@ -355,7 +355,7 @@ def test_strict_filters_resolve_path_and_operation_parameter_refs() -> None:
                     "parameters": [
                         {"$ref": "#/components/parameters/Limit"},
                         {"$ref": "#/components/parameters/Start"},
-                        {"name": "brief", "in": "query"},
+                        {"name": "status", "in": "query"},
                     ]
                 },
             }
@@ -377,14 +377,13 @@ def test_strict_filters_resolve_path_and_operation_parameter_refs() -> None:
         )
         client = api("https://itam.example.test", token="opaque-token", strict_filters=True)
 
-        records = list(client.assets.assets.filter(status="active", limit=2, brief=True))
+        records = list(client.assets.assets.filter(status="active", limit=2))
         request = mocked.calls[1].request
 
     assert [record.id for record in records] == [7]
     assert request.params == {
         "status": "active",
         "limit": "2",
-        "brief": "True",
         "start": "0",
     }
 

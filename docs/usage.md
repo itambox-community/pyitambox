@@ -21,7 +21,7 @@ assert client.base_url == "https://itam.example.test/api/"
 same_client_shape = Api("https://itam.example.test/api/")
 ```
 
-The factory accepts `url`, an optional token, and keyword options for `session`, `timeout`, `pagination`, and `strict_filters`. A URL that already ends in `/api/` is not given a second API segment. URL subpaths are preserved, including subpaths that contain an earlier `/api/` segment. Query strings and fragments are rejected rather than concatenated into API request URLs.
+The factory accepts `url`, an optional token, and keyword options for `session`, `timeout`, `pagination`, and `strict_filters`. A URL that already ends in `/api/` is not given a second API segment. URL subpaths are preserved, including subpaths that contain an earlier `/api/` segment. Query strings, fragments, and URL userinfo are rejected rather than concatenated into API request URLs. Request targets must remain within the configured API base path; encoded or literal path separators that could change resource routing are rejected before transport.
 
 `pyitambox.Record` and `pyitambox.RecordSet` are the runtime classes used by returned detail records, created records, and lazy collections:
 
@@ -59,7 +59,7 @@ The token is the tenant and permission boundary enforced by ITAMbox. The client 
 - write-enabled token only for the specific create/update/delete or lifecycle workflow;
 - least privilege, rotation, and audit controls handled by the deployment's secret-management process.
 
-`Api.__repr__` and public request exceptions deliberately avoid exposing credentials or transport header material. Transport failures retain only the method, sanitized URL, exception type, and a generic reason; they do not include the token, `Authorization`/`Cookie` headers, raw header mappings, or a prepared request.
+`Api.__repr__` and public request exceptions deliberately avoid exposing credentials or transport header material. Transport failures retain only the method, sanitized URL, exception type, and a generic reason; they do not include the token, `Authorization`/`Cookie` headers, raw header mappings, or a prepared request. URL sanitization removes userinfo and fragments and redacts sensitive query values, including for malformed URLs that cannot be parsed normally.
 
 Nested JSON mappings are preserved recursively. A nested object with an explicit detail `url` supports attribute-style reads, but it is a read-only representation and has no `save()`, `delete()`, or `action()` transport. A mapping without that resource signal remains ordinary mapping data, even when it contains `id`, `name`, or `label` keys. Mutating nested data is reflected by the parent record's `.updates()`.
 
@@ -81,7 +81,7 @@ client = api(
 )
 ```
 
-The client is synchronous. It does not implement retries or asynchronous transport; callers should make retry policy explicit at a higher boundary if they need one.
+The client is synchronous. It does not implement retries, automatic redirects, or asynchronous transport; callers should make retry and redirect policy explicit at a higher boundary if they need them. Redirect responses are returned as HTTP errors rather than followed to an unvalidated target.
 
 ## Applications, endpoints, choices, and strict filters
 
@@ -102,10 +102,10 @@ client = api(
     token="opaque-token",
     strict_filters=True,
 )
-records = client.assets.assets.filter(status="active", brief=True)
+records = client.assets.assets.filter(status="active", limit=50)
 ```
 
-The validator uses the exact collection `GET` operation, combines path-level and operation-level query parameters, and resolves local parameter `$ref`s. Unknown names fail before the collection request. The compact fixture and update script are pinned to ITAMbox source/OpenAPI revision `7b904805064cab5dbf83966439b3da2661c6a01c`.
+The validator uses the exact collection `GET` operation, combines path-level and operation-level query parameters, and resolves local parameter `$ref`s. Unknown names fail before the collection request. The compact fixture and update script are pinned to ITAMbox `1.3.0` source/OpenAPI revision `21ce9213fc4d6277c4d84c13ee1470ac9fc178c2`. The schema does not define `brief`, `fields`, or `omit`; the client rejects those controls before network I/O rather than implying projection support.
 
 ## Lifecycle actions
 
@@ -147,4 +147,4 @@ HTTP failures are represented by typed public exceptions. `401` maps to `Authent
 
 ## Compatibility
 
-This guide targets ITAMbox `1.0.0-beta.6` and inspected source/OpenAPI SHA `7b904805064cab5dbf83966439b3da2661c6a01c`. See [Compatibility](compatibility.md) for the full support statement. It is not a promise of compatibility with later API revisions.
+This guide targets the `v0.3.0rc1` release candidate and exactly ITAMbox `1.3.0` at source/OpenAPI SHA `21ce9213fc4d6277c4d84c13ee1470ac9fc178c2`. See [Compatibility](compatibility.md) for the full support statement and immutable client release identity. It is not a promise of compatibility with other API revisions.

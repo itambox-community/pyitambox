@@ -18,22 +18,27 @@ from __future__ import annotations
 
 from typing import Any
 
-from ..core.response import Record
+from ..core.response import Record, public_boundary
 from .assets import invoke_action
 
 
 class Subscriptions(Record):
+    @public_boundary
     def cancel(self, data: Any = None, *, etag: str | bool | None = None, **fields: Any) -> Any:
         return invoke_action(self, "cancel", data=data, etag=etag, fields=fields)
 
+    @public_boundary
     def renew(self, data: Any = None, *, etag: str | bool | None = None, **fields: Any) -> Any:
         return invoke_action(self, "renew", data=data, etag=etag, fields=fields)
 
+    @public_boundary
     def resume(self, data: Any = None, *, etag: str | bool | None = None, **fields: Any) -> Any:
         return invoke_action(self, "resume", data=data, etag=etag, fields=fields)
 
+    @public_boundary
     def set_status(self, data: Any = None, *, etag: str | bool | None = None, **fields: Any) -> Any:
         return invoke_action(self, "status", method="PATCH", data=data, etag=etag, fields=fields)
 
+    @public_boundary
     def suspend(self, data: Any = None, *, etag: str | bool | None = None, **fields: Any) -> Any:
         return invoke_action(self, "suspend", data=data, etag=etag, fields=fields)

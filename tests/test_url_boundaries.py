@@ -26,3 +26,10 @@ def test_base_url_keeps_subpath_and_deduplicates_api_segment() -> None:
     assert api("https://itam.example.test/prefix/api/").base_url == (
         "https://itam.example.test/prefix/api/"
     )
+
+
+def test_base_url_rejects_userinfo_before_it_can_reach_repr_or_transport() -> None:
+    from pyitambox import api
+
+    with pytest.raises(ValueError, match="userinfo"):
+        api("https://user:password@itam.example.test")

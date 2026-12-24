@@ -22,7 +22,26 @@ def test_public_exceptions_are_exported() -> None:
     assert pyitambox.ContentError is not None
     assert pyitambox.ParameterValidationError is not None
     assert pyitambox.PreconditionFailedError is not None
+    assert pyitambox.ReadOnlyResourceError is not None
     assert pyitambox.CountCappedError is not None
+
+
+def test_package_version_is_consistent_across_release_metadata() -> None:
+    import tomllib
+    from pathlib import Path
+
+    import pyitambox
+
+    root = Path(__file__).parents[1]
+    project = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))
+    lock = tomllib.loads((root / "uv.lock").read_text(encoding="utf-8"))
+    locked_version = next(
+        package["version"] for package in lock["package"] if package["name"] == "pyitambox"
+    )
+
+    assert pyitambox.__version__ == "0.3.0rc1"
+    assert project["project"]["version"] == pyitambox.__version__
+    assert locked_version == pyitambox.__version__
 
 
 def test_api_normalizes_subpath_and_accepts_custom_session() -> None:

@@ -1,10 +1,622 @@
 {
   "source": {
     "repository": "itambox-community/itambox-webapp",
-    "sha": "7b904805064cab5dbf83966439b3da2661c6a01c",
+    "sha": "21ce9213fc4d6277c4d84c13ee1470ac9fc178c2",
+    "schema_sha256": "dd6e540acf988059f9e2d578764a394f9d01e7442853aafbe55b52a6dff3a6dc",
     "openapi": "3.0.3",
-    "version": "1.0.0-beta.6"
+    "version": "1.3.0"
   },
+  "component_schemas": {
+    "AssetResource": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer",
+          "readOnly": true
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 255
+        },
+        "asset_tag": {
+          "type": "string",
+          "default": "",
+          "maxLength": 50
+        },
+        "serial_number": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "status": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/StatusLabel"
+            }
+          ],
+          "readOnly": true
+        },
+        "asset_type": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/NestedAssetType"
+            }
+          ],
+          "readOnly": true
+        },
+        "asset_role": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/NestedAssetRole"
+            }
+          ],
+          "readOnly": true
+        },
+        "location": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/NestedLocation"
+            }
+          ],
+          "readOnly": true
+        },
+        "tenant": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/NestedTenant"
+            }
+          ],
+          "readOnly": true
+        },
+        "purchase_date": {
+          "type": "string",
+          "format": "date",
+          "nullable": true
+        },
+        "purchase_cost": {
+          "type": "string",
+          "format": "decimal",
+          "pattern": "^-?\\d{0,8}(?:\\.\\d{0,2})?$",
+          "nullable": true
+        },
+        "salvage_value": {
+          "type": "string",
+          "format": "decimal",
+          "pattern": "^-?\\d{0,8}(?:\\.\\d{0,2})?$",
+          "nullable": true
+        },
+        "currency": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/CurrencyEnum"
+            }
+          ],
+          "description": "ISO 4217 code. Leave blank to use the tenant default currency.\n\n* `EUR` - Euro (€)\n* `USD` - US Dollar ($)\n* `GBP` - British Pound (£)\n* `CHF` - Swiss Franc (CHF)\n* `SEK` - Swedish Krona (kr)\n* `NOK` - Norwegian Krone (kr)\n* `DKK` - Danish Krone (kr)\n* `CAD` - Canadian Dollar (CA$)\n* `AUD` - Australian Dollar (A$)\n* `JPY` - Japanese Yen (¥)"
+        },
+        "order_number": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "supplier": {
+          "type": "string",
+          "readOnly": true
+        },
+        "cost_center": {
+          "type": "string",
+          "readOnly": true
+        },
+        "last_audited": {
+          "type": "string",
+          "format": "date-time",
+          "nullable": true
+        },
+        "last_audited_by": {
+          "type": "string",
+          "readOnly": true
+        },
+        "fieldsets": {
+          "type": "array",
+          "items": {},
+          "readOnly": true
+        },
+        "specifications": {
+          "readOnly": true
+        },
+        "specification_state": {
+          "readOnly": true
+        },
+        "resource_revision": {
+          "type": "string",
+          "readOnly": true
+        },
+        "definition_revision": {
+          "type": "string",
+          "readOnly": true
+        },
+        "requestable": {
+          "type": "boolean",
+          "nullable": true,
+          "description": "Allow users to request this asset"
+        },
+        "notes": {
+          "type": "string"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/Tag"
+          },
+          "readOnly": true
+        },
+        "assigned_to": {
+          "type": "object",
+          "additionalProperties": {},
+          "readOnly": true
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        }
+      },
+      "required": [
+        "asset_role",
+        "asset_type",
+        "assigned_to",
+        "cost_center",
+        "created_at",
+        "definition_revision",
+        "fieldsets",
+        "id",
+        "last_audited_by",
+        "location",
+        "name",
+        "resource_revision",
+        "specification_state",
+        "specifications",
+        "status",
+        "supplier",
+        "tags",
+        "tenant",
+        "updated_at"
+      ]
+    },
+    "AssetResourceRequest": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "asset_tag": {
+          "type": "string",
+          "default": "",
+          "maxLength": 50
+        },
+        "serial_number": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "status_id": {
+          "type": "integer",
+          "writeOnly": true,
+          "nullable": true
+        },
+        "asset_type_id": {
+          "type": "integer",
+          "writeOnly": true
+        },
+        "assetrole_id": {
+          "type": "integer",
+          "writeOnly": true,
+          "nullable": true
+        },
+        "location_id": {
+          "type": "integer",
+          "writeOnly": true,
+          "nullable": true
+        },
+        "tenant_id": {
+          "type": "integer",
+          "writeOnly": true,
+          "nullable": true
+        },
+        "purchase_date": {
+          "type": "string",
+          "format": "date",
+          "nullable": true
+        },
+        "purchase_cost": {
+          "type": "string",
+          "format": "decimal",
+          "pattern": "^-?\\d{0,8}(?:\\.\\d{0,2})?$",
+          "nullable": true
+        },
+        "salvage_value": {
+          "type": "string",
+          "format": "decimal",
+          "pattern": "^-?\\d{0,8}(?:\\.\\d{0,2})?$",
+          "nullable": true
+        },
+        "currency": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/CurrencyEnum"
+            }
+          ],
+          "description": "ISO 4217 code. Leave blank to use the tenant default currency.\n\n* `EUR` - Euro (€)\n* `USD` - US Dollar ($)\n* `GBP` - British Pound (£)\n* `CHF` - Swiss Franc (CHF)\n* `SEK` - Swedish Krona (kr)\n* `NOK` - Norwegian Krone (kr)\n* `DKK` - Danish Krone (kr)\n* `CAD` - Canadian Dollar (CA$)\n* `AUD` - Australian Dollar (A$)\n* `JPY` - Japanese Yen (¥)"
+        },
+        "order_number": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "supplier_id": {
+          "type": "integer",
+          "writeOnly": true,
+          "nullable": true
+        },
+        "cost_center_id": {
+          "type": "integer",
+          "writeOnly": true,
+          "nullable": true
+        },
+        "last_audited": {
+          "type": "string",
+          "format": "date-time",
+          "nullable": true
+        },
+        "specification_patch": {
+          "writeOnly": true
+        },
+        "expected_definition_revision": {
+          "type": "string",
+          "writeOnly": true,
+          "minLength": 1
+        },
+        "requestable": {
+          "type": "boolean",
+          "nullable": true,
+          "description": "Allow users to request this asset"
+        },
+        "notes": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "asset_type_id",
+        "name"
+      ]
+    },
+    "PatchedAssetResourceRequest": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "asset_tag": {
+          "type": "string",
+          "default": "",
+          "maxLength": 50
+        },
+        "serial_number": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "status_id": {
+          "type": "integer",
+          "writeOnly": true,
+          "nullable": true
+        },
+        "asset_type_id": {
+          "type": "integer",
+          "writeOnly": true
+        },
+        "assetrole_id": {
+          "type": "integer",
+          "writeOnly": true,
+          "nullable": true
+        },
+        "location_id": {
+          "type": "integer",
+          "writeOnly": true,
+          "nullable": true
+        },
+        "tenant_id": {
+          "type": "integer",
+          "writeOnly": true,
+          "nullable": true
+        },
+        "purchase_date": {
+          "type": "string",
+          "format": "date",
+          "nullable": true
+        },
+        "purchase_cost": {
+          "type": "string",
+          "format": "decimal",
+          "pattern": "^-?\\d{0,8}(?:\\.\\d{0,2})?$",
+          "nullable": true
+        },
+        "salvage_value": {
+          "type": "string",
+          "format": "decimal",
+          "pattern": "^-?\\d{0,8}(?:\\.\\d{0,2})?$",
+          "nullable": true
+        },
+        "currency": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/CurrencyEnum"
+            }
+          ],
+          "description": "ISO 4217 code. Leave blank to use the tenant default currency.\n\n* `EUR` - Euro (€)\n* `USD` - US Dollar ($)\n* `GBP` - British Pound (£)\n* `CHF` - Swiss Franc (CHF)\n* `SEK` - Swedish Krona (kr)\n* `NOK` - Norwegian Krone (kr)\n* `DKK` - Danish Krone (kr)\n* `CAD` - Canadian Dollar (CA$)\n* `AUD` - Australian Dollar (A$)\n* `JPY` - Japanese Yen (¥)"
+        },
+        "order_number": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "supplier_id": {
+          "type": "integer",
+          "writeOnly": true,
+          "nullable": true
+        },
+        "cost_center_id": {
+          "type": "integer",
+          "writeOnly": true,
+          "nullable": true
+        },
+        "last_audited": {
+          "type": "string",
+          "format": "date-time",
+          "nullable": true
+        },
+        "specification_patch": {
+          "writeOnly": true
+        },
+        "expected_definition_revision": {
+          "type": "string",
+          "writeOnly": true,
+          "minLength": 1
+        },
+        "requestable": {
+          "type": "boolean",
+          "nullable": true,
+          "description": "Allow users to request this asset"
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    },
+    "CustodyReceipt": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer",
+          "readOnly": true
+        },
+        "asset": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/NestedAsset"
+            }
+          ],
+          "readOnly": true
+        },
+        "holder": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/AssetHolder"
+            }
+          ],
+          "readOnly": true
+        },
+        "accepted": {
+          "type": "boolean",
+          "readOnly": true
+        },
+        "accepted_date": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true,
+          "nullable": true
+        },
+        "acceptance_method": {
+          "type": "string",
+          "readOnly": true
+        },
+        "acceptance_status": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/AcceptanceStatusEnum"
+            }
+          ],
+          "readOnly": true
+        },
+        "acceptance_status_display": {
+          "type": "string",
+          "readOnly": true
+        },
+        "signature_provider": {
+          "type": "string",
+          "readOnly": true
+        },
+        "signature_data": {
+          "type": "string",
+          "readOnly": true
+        },
+        "signature_hash": {
+          "type": "string",
+          "readOnly": true
+        },
+        "verification_hash": {
+          "type": "string",
+          "readOnly": true,
+          "nullable": true
+        },
+        "signature_canvas": {
+          "type": "string",
+          "readOnly": true,
+          "description": "Base64 canvas stroke vector string representation"
+        },
+        "signed_at": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true,
+          "nullable": true
+        },
+        "eula_version": {
+          "type": "string",
+          "readOnly": true
+        },
+        "ip_address": {
+          "type": "string",
+          "readOnly": true,
+          "nullable": true
+        },
+        "user_agent": {
+          "type": "string",
+          "readOnly": true
+        },
+        "evidence_version": {
+          "type": "integer",
+          "readOnly": true
+        },
+        "evidence_key_id": {
+          "type": "string",
+          "readOnly": true
+        },
+        "evidence_status": {
+          "type": "string",
+          "readOnly": true
+        },
+        "evidence_snapshot": {
+          "readOnly": true,
+          "nullable": true,
+          "description": "What the holder attested to, frozen at the decision and covered by the evidence seal."
+        },
+        "created_date": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true,
+          "nullable": true
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        }
+      },
+      "required": [
+        "acceptance_method",
+        "acceptance_status",
+        "acceptance_status_display",
+        "accepted",
+        "accepted_date",
+        "asset",
+        "created_at",
+        "created_date",
+        "eula_version",
+        "evidence_key_id",
+        "evidence_snapshot",
+        "evidence_status",
+        "evidence_version",
+        "holder",
+        "id",
+        "ip_address",
+        "signature_canvas",
+        "signature_data",
+        "signature_hash",
+        "signature_provider",
+        "signed_at",
+        "updated_at",
+        "user_agent",
+        "verification_hash"
+      ]
+    },
+    "LicenseSeatAssignment": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer",
+          "readOnly": true
+        },
+        "license": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/License"
+            }
+          ],
+          "nullable": true,
+          "readOnly": true
+        },
+        "asset": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/NestedAsset"
+            }
+          ],
+          "readOnly": true
+        },
+        "assigned_holder": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/AssetHolder"
+            }
+          ],
+          "readOnly": true
+        },
+        "installed_software": {
+          "type": "string",
+          "readOnly": true
+        },
+        "assigned_date": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        },
+        "notes": {
+          "type": "string"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        }
+      },
+      "required": [
+        "asset",
+        "assigned_date",
+        "assigned_holder",
+        "created_at",
+        "id",
+        "installed_software",
+        "license",
+        "updated_at"
+      ]
+    }
+  },
+  "absent_component_schemas": [
+    "CustodyReceiptRequest",
+    "PatchedCustodyReceiptRequest"
+  ],
   "apps": [
     "assets",
     "compliance",
@@ -606,11 +1218,7 @@
         "collection": {
           "path": "/api/compliance/custody-receipts/",
           "methods": [
-            "GET",
-            "POST",
-            "PUT",
-            "PATCH",
-            "DELETE"
+            "GET"
           ],
           "parameters": [
             "acceptance_status",
@@ -626,10 +1234,7 @@
         "detail": {
           "path": "/api/compliance/custody-receipts/{id}/",
           "methods": [
-            "GET",
-            "PUT",
-            "PATCH",
-            "DELETE"
+            "GET"
           ],
           "parameters": [
             "id"
@@ -654,6 +1259,35 @@
         },
         "detail": {
           "path": "/api/compliance/custody-templates/{id}/",
+          "methods": [
+            "GET",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "id"
+          ]
+        }
+      },
+      "signature-provider-configs": {
+        "collection": {
+          "path": "/api/compliance/signature-provider-configs/",
+          "methods": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "parameters": [
+            "limit",
+            "offset",
+            "start"
+          ]
+        },
+        "detail": {
+          "path": "/api/compliance/signature-provider-configs/{id}/",
           "methods": [
             "GET",
             "PUT",
