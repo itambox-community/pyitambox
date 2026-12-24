@@ -12,7 +12,7 @@ for asset in client.assets.assets.filter(status="active"):
     print(asset.id)
 ```
 
-The client follows the server-provided `next` URL, whether it is relative or absolute, and preserves the query contract supplied by the server. It does not invent a page-number loop. The initial keyset request uses the server's accepted `start` control and subsequent requests follow `next` exactly.
+The client follows the server-provided `next` URL, whether it is relative or absolute, and preserves the query contract supplied by the server. It does not invent a page-number loop. The initial keyset request uses the server's accepted `start` control and subsequent requests follow `next` exactly. Every target must stay within the configured origin and API base path; URL userinfo is rejected before transport, and explicit default ports are normalized when comparing origins.
 
 A `RecordSet` is single-pass and buffers records as it iterates. It can be converted to a list when repeated access is needed.
 

@@ -19,8 +19,9 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping
 from typing import Any
-from urllib.parse import parse_qsl, quote, urlencode, urlsplit, urlunsplit
+from urllib.parse import parse_qsl, unquote, urlencode, urlsplit, urlunsplit
 
+_URL_IGNORED_CONTROLS = "".join(chr(value) for value in [*range(0x20), 0x7F])
 _SENSITIVE_KEYS = {
     "authorization",
     "cookie",
@@ -54,37 +55,84 @@ def redact(value: Any, secrets: tuple[str, ...] = ()) -> Any:
 
 def sanitize_url(url: str, secrets: tuple[str, ...] = ()) -> str:
     """Remove URL credentials and sensitive query values from diagnostics."""
+    candidate = str(url).strip()
+    if _has_ambiguous_userinfo(candidate):
+        return "[REDACTED URL]"
     try:
-        parsed = urlsplit(str(url))
-        hostname = parsed.hostname or ""
-        if ":" in hostname and not hostname.startswith("["):
-            hostname = f"[{hostname}]"
-        if parsed.port is not None:
-            hostname = f"{hostname}:{parsed.port}"
-        query = urlencode(
-            [
-                (
-                    key,
-                    "[REDACTED]" if key.lower() in _SENSITIVE_KEYS else redact(value, secrets),
-                )
-                for key, value in parse_qsl(parsed.query, keep_blank_values=True)
-            ]
-        )
-        sanitized = urlunsplit((parsed.scheme, hostname, parsed.path, query, parsed.fragment))
+        sanitized = _sanitize_parsed_url(candidate, secrets)
     except ValueError:
-        sanitized = str(url).split("?", 1)[0].split("#", 1)[0]
-        sanitized = re.sub(r"^(https?://)[^/@]+@", r"\1", sanitized)
-    return str(
-        redact(
-            sanitized,
-            tuple(
-                variant
-                for secret in secrets
-                if secret
-                for variant in {secret, quote(secret, safe="")}
-            ),
-        )
+        sanitized = _sanitize_malformed_url(candidate)
+    return _redact_url_secrets(sanitized, secrets)
+
+
+def _sanitize_parsed_url(url: str, secrets: tuple[str, ...]) -> str:
+    parsed = urlsplit(url)
+    hostname = parsed.hostname or ""
+    if ":" in hostname and not hostname.startswith("["):
+        hostname = f"[{hostname}]"
+    if parsed.port is not None:
+        hostname = f"{hostname}:{parsed.port}"
+    query = urlencode(
+        [
+            (
+                key,
+                "[REDACTED]"
+                if key.lower() in _SENSITIVE_KEYS
+                else _redact_url_secrets(value, secrets),
+            )
+            for key, value in parse_qsl(parsed.query, keep_blank_values=True)
+        ]
     )
+    sanitized = urlunsplit((parsed.scheme, hostname, parsed.path, query, ""))
+    if any(character in sanitized for character in _URL_IGNORED_CONTROLS):
+        return _sanitize_malformed_url(sanitized)
+    return sanitized
+
+
+def _has_ambiguous_userinfo(url: str) -> bool:
+    candidate = url.translate({ord(character): None for character in _URL_IGNORED_CONTROLS})
+    scheme = re.match(r"^[A-Za-z][A-Za-z0-9+.-]*:", candidate)
+    remainder = candidate[scheme.end() :] if scheme else candidate
+    if not remainder.startswith("//"):
+        return False
+    authority_and_path = remainder[2:]
+    authority = next((segment for segment in authority_and_path.split("/") if segment), "")
+    if "@" not in authority:
+        return not authority
+    userinfo = authority.split("@", 1)[0]
+    return remainder.startswith("///") or "?" in userinfo or "#" in userinfo or not authority
+
+
+def _redact_url_secrets(url: str, secrets: tuple[str, ...]) -> str:
+    sanitized = url
+    for secret in secrets:
+        if not secret:
+            continue
+        sanitized = str(redact(sanitized, (secret,)))
+        try:
+            decoded = unquote(sanitized)
+        except ValueError:
+            continue
+        if secret in decoded:
+            return "[REDACTED URL]"
+    return sanitized
+
+
+def _sanitize_malformed_url(url: str) -> str:
+    candidate = url.translate({ord(character): None for character in _URL_IGNORED_CONTROLS})
+    candidate = candidate.split("#", 1)[0].split("?", 1)[0].rstrip()
+    scheme = re.match(r"^[A-Za-z][A-Za-z0-9+.-]*:", candidate)
+    authority_start = scheme.end() if scheme else 0
+    if candidate[authority_start : authority_start + 2] == "//":
+        authority_start += 2
+        authority_end = candidate.find("/", authority_start)
+        if authority_end < 0:
+            authority_end = len(candidate)
+        authority = candidate[authority_start:authority_end]
+        if "@" in authority:
+            host_port = authority.rsplit("@", 1)[1]
+            candidate = candidate[:authority_start] + host_port + candidate[authority_end:]
+    return candidate
 
 
 def _safe_transport_reason(reason: str) -> str:

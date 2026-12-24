@@ -21,7 +21,7 @@ assert client.base_url == "https://itam.example.test/api/"
 same_client_shape = Api("https://itam.example.test/api/")
 ```
 
-The factory accepts `url`, an optional token, and keyword options for `session`, `timeout`, `pagination`, and `strict_filters`. A URL that already ends in `/api/` is not given a second API segment. URL subpaths are preserved, including subpaths that contain an earlier `/api/` segment. Query strings and fragments are rejected rather than concatenated into API request URLs.
+The factory accepts `url`, an optional token, and keyword options for `session`, `timeout`, `pagination`, and `strict_filters`. A URL that already ends in `/api/` is not given a second API segment. URL subpaths are preserved, including subpaths that contain an earlier `/api/` segment. Query strings, fragments, and URL userinfo are rejected rather than concatenated into API request URLs. Request targets must remain within the configured API base path; encoded or literal path separators that could change resource routing are rejected before transport.
 
 `pyitambox.Record` and `pyitambox.RecordSet` are the runtime classes used by returned detail records, created records, and lazy collections:
 
@@ -59,7 +59,7 @@ The token is the tenant and permission boundary enforced by ITAMbox. The client 
 - write-enabled token only for the specific create/update/delete or lifecycle workflow;
 - least privilege, rotation, and audit controls handled by the deployment's secret-management process.
 
-`Api.__repr__` and public request exceptions deliberately avoid exposing credentials or transport header material. Transport failures retain only the method, sanitized URL, exception type, and a generic reason; they do not include the token, `Authorization`/`Cookie` headers, raw header mappings, or a prepared request.
+`Api.__repr__` and public request exceptions deliberately avoid exposing credentials or transport header material. Transport failures retain only the method, sanitized URL, exception type, and a generic reason; they do not include the token, `Authorization`/`Cookie` headers, raw header mappings, or a prepared request. URL sanitization removes userinfo and fragments and redacts sensitive query values, including for malformed URLs that cannot be parsed normally.
 
 Nested JSON mappings are preserved recursively. A nested object with an explicit detail `url` supports attribute-style reads, but it is a read-only representation and has no `save()`, `delete()`, or `action()` transport. A mapping without that resource signal remains ordinary mapping data, even when it contains `id`, `name`, or `label` keys. Mutating nested data is reflected by the parent record's `.updates()`.
 
@@ -81,7 +81,7 @@ client = api(
 )
 ```
 
-The client is synchronous. It does not implement retries or asynchronous transport; callers should make retry policy explicit at a higher boundary if they need one.
+The client is synchronous. It does not implement retries, automatic redirects, or asynchronous transport; callers should make retry and redirect policy explicit at a higher boundary if they need them. Redirect responses are returned as HTTP errors rather than followed to an unvalidated target.
 
 ## Applications, endpoints, choices, and strict filters
 

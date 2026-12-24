@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import requests
 import responses
 
 ROOT = Path(__file__).parents[1]
@@ -498,3 +499,434 @@ def test_pagination_rejects_cross_origin_and_projection_next_links() -> None:
     with pytest.raises(ParameterValidationError, match="brief"):
         next(record_set)
     assert len(responses.calls) == 1
+
+
+@pytest.mark.parametrize(
+    ("base_url", "path"),
+    [
+        (BASE_URL, "/api/compliance/custody-receipts/api/"),
+        (f"{BASE_URL}/tenant", "/tenant/api/compliance/custody-receipts/api/"),
+        (BASE_URL, "/api/compliance/custody-receipts/7/api/"),
+    ],
+)
+def test_read_only_guard_uses_the_configured_api_prefix(base_url: str, path: str) -> None:
+    from pyitambox import ReadOnlyResourceError, api
+    from pyitambox.core.query import Request
+
+    with responses.RequestsMock(assert_all_requests_are_fired=False) as mocked:
+        client = api(base_url)
+        with pytest.raises(ReadOnlyResourceError):
+            Request(client, f"{BASE_URL}{path}").post({})
+        assert len(mocked.calls) == 0
+
+
+@pytest.mark.parametrize(
+    "separator",
+    ["%252f", "%255c", "%252F", "%255C", "\\", "%5c", "%255c%252f"],
+)
+def test_read_only_guard_rejects_encoded_path_separators(separator: str) -> None:
+    from pyitambox import ParameterValidationError, api
+    from pyitambox.core.query import Request
+
+    with responses.RequestsMock(assert_all_requests_are_fired=False) as mocked:
+        client = api(BASE_URL)
+        url = f"{COLLECTION_URL}{separator}7/"
+        with pytest.raises(ParameterValidationError, match="path"):
+            Request(client, url).post({})
+        assert len(mocked.calls) == 0
+
+
+@pytest.mark.parametrize(
+    "next_url",
+    [
+        "https://attacker:pw@itam.example.test/api/assets/assets/?start=1",
+        "https://attacker@itam.example.test/api/assets/assets/?start=1",
+        "https://:pw@itam.example.test/api/assets/assets/?start=1",
+    ],
+)
+@responses.activate
+def test_pagination_rejects_url_userinfo_before_transport(next_url: str) -> None:
+    from pyitambox import ParameterValidationError, api
+
+    collection_url = f"{BASE_URL}/api/assets/assets/"
+    responses.add(
+        responses.GET,
+        collection_url,
+        json={"count": 2, "next": next_url, "results": [{"id": 7}]},
+    )
+    record_set = api(BASE_URL, token="opaque-token").assets.assets.all()
+
+    assert next(record_set).id == 7
+    with pytest.raises(ParameterValidationError, match="userinfo"):
+        next(record_set)
+    assert len(responses.calls) == 1
+
+
+def test_request_path_rejects_nested_percent_encoding() -> None:
+    from pyitambox import ParameterValidationError, api
+    from pyitambox.core.query import Request
+
+    with responses.RequestsMock(assert_all_requests_are_fired=False) as mocked:
+        with pytest.raises(ParameterValidationError, match="Nested"):
+            Request(api(BASE_URL), f"{BASE_URL}/api/assets/assets/100%25/").get()
+        assert len(mocked.calls) == 0
+
+
+def test_transport_normalization_cannot_bypass_read_only_guard() -> None:
+    from pyitambox import ReadOnlyResourceError, api
+
+    with responses.RequestsMock(assert_all_requests_are_fired=False) as mocked:
+        client = api(BASE_URL)
+        with pytest.raises(ReadOnlyResourceError):
+            client.compliance.endpoint("/../custody-receipts").create(name="receipt")
+        assert len(mocked.calls) == 0
+
+
+def test_origin_comparison_preserves_ipv6_zone_identifier_case() -> None:
+    from pyitambox import ParameterValidationError, api
+
+    client = api("https://[fe80::1%25eth0]")
+    with pytest.raises(ParameterValidationError, match="origin"):
+        client._validate_request_target("GET", "https://[fe80::1%25ETH0]/api/assets/assets/")
+
+
+def test_url_sanitizer_handles_invalid_unicode_without_leaking_credentials() -> None:
+    from pyitambox import RequestError
+    from pyitambox.exceptions import sanitize_url
+
+    error = RequestError(
+        method="GET",
+        url="https://user:password@itam.example.test/api/?q=\ud800",
+        status_code=400,
+    )
+
+    assert "user" not in error.url
+    assert "password" not in error.url
+    assert sanitize_url("https://itam.example.test/api/", ("\ud800",)) == (
+        "https://itam.example.test/api/"
+    )
+
+
+def test_transport_rejects_byte_and_session_level_projection_controls() -> None:
+    from collections import UserDict
+
+    import requests
+
+    from pyitambox import ParameterValidationError, api
+    from pyitambox.core.query import Request
+
+    with responses.RequestsMock(assert_all_requests_are_fired=False) as mocked:
+        client = api(BASE_URL)
+        with pytest.raises(ParameterValidationError, match="brief"):
+            Request(client, f"{BASE_URL}/api/assets/assets/").get(params={b"brief": "true"})
+        for params in ({b"fields": "id"}, UserDict({"omit": "secret"})):
+            session = requests.Session()
+            session.params = params
+            with pytest.raises(ParameterValidationError):
+                api(BASE_URL, session=session).assets.assets.all()
+        assert len(mocked.calls) == 0
+
+
+def test_validation_errors_do_not_echo_raw_urls_or_credentials() -> None:
+    from pyitambox import ParameterValidationError, api
+    from pyitambox.core.query import Request
+
+    client = api(BASE_URL, token="opaque-token")
+    for url in (
+        "/api/assets/assets/?token=opaque-token",
+        "https://user:password@/api/assets/assets/",
+    ):
+        with pytest.raises(ParameterValidationError) as error:
+            Request(client, url).get()
+        public = "".join(
+            str(value)
+            for value in (
+                error.value,
+                error.value.__context__,
+                error.value.__cause__,
+            )
+        )
+        assert "opaque-token" not in public
+        assert "user" not in public
+        assert "password" not in public
+
+
+def test_validation_error_chain_does_not_retain_raw_request_exceptions() -> None:
+    from pyitambox import ParameterValidationError, api
+    from pyitambox.core.query import Request
+
+    client = api(BASE_URL, token="opaque-token")
+    with pytest.raises(ParameterValidationError) as captured:
+        Request(client, "https://user:password@itam.example.test:99999/api/").get()
+
+    error = captured.value
+    assert error.__cause__ is None
+    context = error.__context__
+    assert context is None or isinstance(context, ValueError)
+    assert not isinstance(context, requests.RequestException)
+    assert context is None or context.__context__ is None
+    assert "user" not in str(error)
+    assert "password" not in str(error)
+
+
+def test_url_sanitizer_redacts_mixed_case_percent_encoded_secrets() -> None:
+    from pyitambox.exceptions import sanitize_url
+
+    sanitized = sanitize_url("https://itam.example.test/api/A%2bB/", ("A+B",))
+
+    assert "A+B" not in sanitized
+    assert "A%2bB" not in sanitized
+    assert "[REDACTED URL]" in sanitized
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https:///user:password@itam.example.test/api/",
+        "https:////user:password@itam.example.test/api/",
+        "https://user:pa?ss@itam.example.test:bad/api/",
+    ],
+)
+def test_url_sanitizer_removes_userinfo_from_ambiguous_authorities(url: str) -> None:
+    from pyitambox.exceptions import sanitize_url
+
+    sanitized = sanitize_url(url)
+
+    assert "user" not in sanitized
+    assert "password" not in sanitized
+    assert "pa?ss" not in sanitized
+
+
+def test_url_sanitizer_redacts_secrets_in_every_component_without_reparsing() -> None:
+    from pyitambox import TransportError
+
+    error = TransportError(
+        method="GET",
+        url=(
+            "https://opaque-token.example.test/api/a%2bb/"
+            "?q=x%26token%3Da%252bb#access_token=fragment-secret"
+        ),
+        reason="ConnectionError: request failed",
+        secrets=("opaque-token", "a+b"),
+    )
+
+    public = str(error)
+    assert "opaque-token" not in public
+    assert "a+b" not in public.lower()
+    assert "a%2bb" not in public.lower()
+    assert "fragment-secret" not in public
+    assert "token=a" not in public
+
+
+def test_url_sanitizer_malformed_path_redacts_percent_encoded_secret() -> None:
+    from pyitambox import TransportError
+
+    error = TransportError(
+        method="GET",
+        url="https://[::1/api/A%2BB/",
+        reason="ConnectionError: request failed",
+        secrets=("A+B",),
+    )
+
+    assert "A+B" not in str(error)
+    assert "a%2bb" not in str(error).lower()
+
+
+def test_url_sanitizer_discards_fragment_before_authority_cleanup() -> None:
+    from pyitambox import RequestError
+
+    error = RequestError(
+        method="GET",
+        url="https://user:password#@itam.example.test:bad/api/",
+        status_code=400,
+    )
+
+    assert "user" not in str(error)
+    assert "password" not in str(error)
+
+
+def test_internationalized_base_url_matches_its_prepared_request_target() -> None:
+    from pyitambox import api
+
+    client = api("https://bücher.example.test")
+    client._validate_request_target("GET", f"{client.base_url}status/")
+
+
+def test_url_sanitizer_ignores_empty_secrets() -> None:
+    from pyitambox.exceptions import sanitize_url
+
+    assert sanitize_url("https://itam.example.test/api/", ("",)) == (
+        "https://itam.example.test/api/"
+    )
+
+
+def test_none_projection_control_value_is_ignored() -> None:
+    from pyitambox import api
+
+    client = api(BASE_URL)
+    client._validate_request_target("GET", f"{BASE_URL}/api/assets/assets/", {"brief": None})
+
+
+def test_canonical_path_preserves_root_dotdot_behavior() -> None:
+    from pyitambox.api import _canonical_path
+
+    assert _canonical_path("/../api/assets/") == "/api/assets/"
+
+
+def test_transport_error_redacts_lowercase_percent_encoded_token() -> None:
+    import requests
+
+    from pyitambox import TransportError, api
+    from pyitambox.core.query import Request
+
+    class RaisingSession(requests.Session):
+        def send(self, request: requests.PreparedRequest, **kwargs: Any) -> requests.Response:
+            raise requests.ConnectionError("offline")
+
+    client = api(BASE_URL, token="a+b", session=RaisingSession())
+    with pytest.raises(TransportError) as error:
+        Request(client, f"{BASE_URL}/api/a%2bb/").get()
+
+    assert "a+b" not in str(error.value)
+    assert "a%2bb" not in str(error.value).lower()
+
+
+@responses.activate
+def test_redirect_status_without_location_is_an_http_error() -> None:
+    from pyitambox import RequestError, api
+
+    url = f"{BASE_URL}/api/assets/assets/"
+    responses.add(responses.GET, url, status=302, json={"results": []})
+
+    with pytest.raises(RequestError) as error:
+        list(api(BASE_URL).assets.assets.all())
+
+    assert error.value.status_code == 302
+    assert len(responses.calls) == 1
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/outside/%252e%252e/api/assets/assets/",
+        "/api/assets/%252e%252e/assets/",
+        "/api/compliance%255ccustody%25252dreceipts/",
+        "/api/compliance%255ccustody-receipts/",
+        "/api/compliance%25%32%66custody-receipts/",
+        "/api/assets/%25%32%65%25%32%65/assets/",
+    ],
+)
+def test_request_rejects_nested_encoding_that_changes_the_transmitted_path(
+    path: str,
+) -> None:
+    from pyitambox import ParameterValidationError, api
+    from pyitambox.core.query import Request
+
+    with responses.RequestsMock(assert_all_requests_are_fired=False) as mocked:
+        client = api(BASE_URL)
+        with pytest.raises(ParameterValidationError):
+            Request(client, f"{BASE_URL}{path}").post({})
+        assert len(mocked.calls) == 0
+
+
+@responses.activate
+def test_redirects_are_not_followed_to_unvalidated_transport_targets() -> None:
+    from pyitambox import RequestError, api
+    from pyitambox.core.query import Request
+
+    start = f"{BASE_URL}/api/assets/assets/"
+    target = COLLECTION_URL
+    responses.add(
+        responses.POST,
+        start,
+        status=307,
+        headers={"Location": target},
+    )
+    responses.add(responses.POST, target, json={"ok": True})
+
+    with pytest.raises(RequestError) as error:
+        Request(api(BASE_URL, token="opaque-token"), start).post({"name": "x"})
+
+    assert error.value.status_code == 307
+    assert len(responses.calls) == 1
+    assert responses.calls[0].request.url == start
+
+
+def test_low_level_request_rejects_url_userinfo_before_transport() -> None:
+    from pyitambox import ParameterValidationError, api
+    from pyitambox.core.query import Request
+
+    with responses.RequestsMock(assert_all_requests_are_fired=False) as mocked:
+        client = api(BASE_URL, token="opaque-token")
+        with pytest.raises(ParameterValidationError, match="userinfo"):
+            Request(
+                client,
+                "https://attacker:pw@itam.example.test/api/assets/assets/",
+            ).get()
+        assert len(mocked.calls) == 0
+
+
+@responses.activate
+def test_pagination_normalizes_default_ports_for_same_origin_links() -> None:
+    from pyitambox import api
+
+    for scheme, port in (("https", 443), ("http", 80)):
+        responses.reset()
+        base_url = f"{scheme}://itam.example.test:{port}"
+        collection_url = f"{base_url}/api/assets/assets/"
+        next_url = f"{scheme}://itam.example.test/api/assets/assets/?start=1"
+        responses.add(
+            responses.GET,
+            collection_url,
+            json={"count": 2, "next": next_url, "results": [{"id": 7}]},
+        )
+        responses.add(responses.GET, next_url, json=_empty_page([{"id": 8}]))
+
+        assert [record.id for record in api(base_url).assets.assets.all()] == [7, 8]
+        assert len(responses.calls) == 2
+
+
+def test_pagination_still_rejects_a_non_default_port_mismatch() -> None:
+    from pyitambox import ParameterValidationError, api
+
+    client = api(f"{BASE_URL}:443")
+    with pytest.raises(ParameterValidationError, match="origin"):
+        client._pagination_url(
+            f"{BASE_URL}:443/api/assets/assets/",
+            f"{BASE_URL}:444/api/assets/assets/?start=1",
+        )
+
+
+def test_url_sanitizer_drops_fragments_and_redacts_sensitive_query_values() -> None:
+    from pyitambox.exceptions import sanitize_url
+
+    sanitized = sanitize_url(
+        "https://itam.example.test/api/status/?token=query-secret#access_token=fragment-secret"
+    )
+
+    assert sanitized == "https://itam.example.test/api/status/?token=%5BREDACTED%5D"
+    assert "query-secret" not in sanitized
+    assert "fragment-secret" not in sanitized
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "HTTPS://user:password@itam.example.test:bad/api/",
+        "ftp://user:password@itam.example.test:bad/api/",
+        "//user:password@itam.example.test:bad/api/",
+        "  HTTPS://user:password@itam.example.test:bad/api/",
+        "\x00https://user:password@itam.example.test:bad/api/",
+        "\x7fhttps://user:password@itam.example.test:bad/api/",
+        "ht\x00tp://user:password@itam.example.test/api/",
+        "https://user:password@extra@itam.example.test:bad/api/",
+        "https://user@foo@itam.example.test:bad/api/",
+    ],
+)
+def test_url_sanitizer_malformed_fallback_removes_userinfo_for_any_scheme(url: str) -> None:
+    from pyitambox.exceptions import sanitize_url
+
+    sanitized = sanitize_url(url)
+
+    assert "user" not in sanitized
+    assert "password" not in sanitized

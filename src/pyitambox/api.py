@@ -17,7 +17,8 @@ limitations under the License.
 from __future__ import annotations
 
 import re
-from typing import Any, cast
+from collections.abc import Mapping
+from typing import TYPE_CHECKING, Any, cast
 from urllib.parse import parse_qsl, urljoin, urlsplit, urlunsplit
 
 import requests
@@ -25,6 +26,9 @@ from requests.utils import unquote_unreserved
 
 from .core.app import App
 from .core.query import ResponseData
+
+if TYPE_CHECKING:
+    from .exceptions import ParameterValidationError
 
 _MISSING = object()
 _READ_ONLY_RESOURCES = frozenset({("compliance", "custody-receipts")})
@@ -119,37 +123,70 @@ class Api:
         self,
         method: str,
         url: str,
-        params: dict[str, Any] | None = None,
+        params: dict[Any, Any] | None = None,
+    ) -> None:
+        error = self._request_target_error(method, url, params)
+        if error is not None:
+            raise error
+
+    def _request_target_error(
+        self,
+        method: str,
+        url: str,
+        params: dict[Any, Any] | None = None,
+    ) -> ParameterValidationError | None:
+        from .exceptions import ParameterValidationError
+
+        try:
+            self._validate_request_target_details(method, url, params)
+        except ValueError as exc:
+            from .exceptions import sanitize_url
+
+            secrets = (self.token,) if self.token else ()
+            detail = sanitize_url(str(exc), secrets)
+            return ParameterValidationError(f"Invalid request URL: {detail}")
+        return None
+
+    def _validate_request_target_details(
+        self,
+        method: str,
+        url: str,
+        params: dict[Any, Any] | None = None,
     ) -> None:
         secrets = (self.token,) if self.token else ()
-        try:
-            _reject_read_only_mutation(method, url, secrets=secrets)
-            _reject_unsupported_query_controls(url, params)
-            base = urlsplit(self.base_url)
-            candidate = urlsplit(url)
-            if candidate.scheme or candidate.netloc:
-                if (candidate.scheme.lower(), candidate.hostname, candidate.port) != (
-                    base.scheme.lower(),
-                    base.hostname,
-                    base.port,
-                ):
-                    from .exceptions import ParameterValidationError
-
-                    raise ParameterValidationError(
-                        "Request URL origin does not match the configured ITAMbox API"
-                    )
-                base_path = _canonical_path(base.path)
-                candidate_path = _canonical_path(candidate.path)
-                if not candidate_path.startswith(base_path):
-                    from .exceptions import ParameterValidationError
-
-                    raise ParameterValidationError(
-                        "Request URL path is outside the configured ITAMbox API"
-                    )
-        except ValueError as exc:
+        prepared_url = _prepare_request_url(method, url)
+        prepared_base_url = _prepare_request_url(method, self.base_url)
+        base = urlsplit(prepared_base_url)
+        candidate = urlsplit(prepared_url)
+        base_path = _canonical_path(base.path)
+        candidate_path = _canonical_path(candidate.path)
+        if candidate.username is not None or candidate.password is not None:
             from .exceptions import ParameterValidationError
 
-            raise ParameterValidationError(f"Invalid request URL: {exc}") from None
+            raise ParameterValidationError("Request URL userinfo is not supported")
+        if (candidate.scheme or candidate.netloc) and _normalized_origin(
+            candidate
+        ) != _normalized_origin(base):
+            from .exceptions import ParameterValidationError
+
+            raise ParameterValidationError(
+                "Request URL origin does not match the configured ITAMbox API"
+            )
+        if not _path_is_within_base(candidate_path, base_path):
+            from .exceptions import ParameterValidationError
+
+            raise ParameterValidationError("Request URL path is outside the configured ITAMbox API")
+        _reject_read_only_mutation(
+            method,
+            candidate_path,
+            base_path=base_path,
+            url=url,
+            secrets=secrets,
+        )
+        _reject_unsupported_query_controls(prepared_url, params)
+        session_params = getattr(self.http_session, "params", None)
+        if isinstance(session_params, Mapping):
+            _reject_unsupported_query_controls(prepared_url, session_params)
 
     def _request(
         self,
@@ -158,7 +195,7 @@ class Api:
         *,
         json_body: Any = None,
         form_body: Any = None,
-        params: dict[str, Any] | None = None,
+        params: dict[Any, Any] | None = None,
         headers: dict[str, str] | None = None,
         files: Any = None,
         expect_json: bool = True,
@@ -171,6 +208,7 @@ class Api:
         kwargs: dict[str, Any] = {
             "headers": request_headers,
             "timeout": self.timeout if timeout is None else timeout,
+            "allow_redirects": False,
         }
         if params:
             kwargs["params"] = params
@@ -194,7 +232,7 @@ class Api:
             )
         if transport_error is not None:
             raise transport_error
-        if not response.ok:
+        if not response.ok or 300 <= response.status_code < 400:
             from .exceptions import (
                 AuthenticationError,
                 AuthorizationError,
@@ -276,9 +314,20 @@ class Api:
         return cast(dict[str, Any], self._openapi_cache)
 
 
+def _prepare_request_url(method: str, url: str) -> str:
+    try:
+        return cast(str, requests.Request(method, url).prepare().url)
+    except requests.RequestException:
+        raise ValueError("Invalid request URL") from None
+
+
 def _canonical_path(path: str) -> str:
+    if "\\" in path or re.search(r"%(?![0-9A-Fa-f]{2})", path):
+        raise ValueError("Invalid path encoding")
+    if re.search(r"%25", path, flags=re.IGNORECASE):
+        raise ValueError("Nested path encoding is not supported")
     decoded = unquote_unreserved(path)
-    if re.search(r"%(?:2f|5c)", decoded, flags=re.IGNORECASE):
+    if "\\" in decoded or re.search(r"%(?:2f|5c)", decoded, flags=re.IGNORECASE):
         raise ValueError("Encoded path separators are not supported")
     trailing_slash = decoded.endswith("/")
     segments: list[str] = []
@@ -296,24 +345,50 @@ def _canonical_path(path: str) -> str:
     return canonical
 
 
-def _reject_read_only_mutation(method: str, url: str, *, secrets: tuple[str, ...] = ()) -> None:
+def _path_is_within_base(candidate_path: str, base_path: str) -> bool:
+    candidate = candidate_path.rstrip("/")
+    base = base_path.rstrip("/")
+    return candidate == base or candidate.startswith(f"{base}/")
+
+
+def _normalized_origin(parsed: Any) -> tuple[str, str | None, int | None]:
+    scheme = parsed.scheme.lower()
+    hostname = parsed.hostname
+    if hostname is not None and "%" not in hostname:
+        hostname = hostname.lower()
+    port = parsed.port
+    if port is None:
+        port = {"http": 80, "https": 443}.get(scheme)
+    return scheme, hostname, port
+
+
+def _reject_read_only_mutation(
+    method: str,
+    path: str,
+    *,
+    base_path: str,
+    url: str,
+    secrets: tuple[str, ...] = (),
+) -> None:
     verb = method.upper()
-    if verb not in _WRITE_METHODS:
+    if verb not in _WRITE_METHODS or not _path_is_within_base(path, base_path):
         return
-    path = _canonical_path(urlsplit(url).path)
-    api_index = path.rfind("/api/")
-    if api_index < 0:
-        return
-    segments = [segment for segment in path[api_index:].split("/") if segment]
-    if len(segments) >= 3 and (segments[1], segments[2]) in _READ_ONLY_RESOURCES:
+    relative_path = path.rstrip("/")[len(base_path.rstrip("/")) :]
+    segments = [segment for segment in relative_path.split("/") if segment]
+    if len(segments) >= 2 and (segments[0], segments[1]) in _READ_ONLY_RESOURCES:
         from .exceptions import ReadOnlyResourceError
 
         raise ReadOnlyResourceError(method=verb, url=url, secrets=secrets)
 
 
-def _reject_unsupported_query_controls(url: str, params: dict[str, Any] | None = None) -> None:
+def _reject_unsupported_query_controls(url: str, params: Mapping[Any, Any] | None = None) -> None:
     names = {key for key, _ in parse_qsl(urlsplit(url).query, keep_blank_values=True)}
-    names.update(key for key, value in (params or {}).items() if value is not None)
+    for key, value in (params or {}).items():
+        if value is None:
+            continue
+        if isinstance(key, bytes):
+            key = key.decode("utf-8")
+        names.add(str(key))
     unsupported = sorted(names & _UNSUPPORTED_QUERY_CONTROLS)
     if unsupported:
         from .exceptions import ParameterValidationError
@@ -330,6 +405,8 @@ def _normalize_base_url(url: str) -> str:
     parsed = urlsplit(url.strip())
     if not parsed.scheme or not parsed.netloc:
         raise ValueError("url must include a scheme and host")
+    if parsed.username is not None or parsed.password is not None:
+        raise ValueError("url must not contain userinfo")
     if parsed.query:
         raise ValueError("url must not contain a query string")
     if parsed.fragment:

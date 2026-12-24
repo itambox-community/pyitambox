@@ -84,7 +84,7 @@ Nested JSON objects are preserved recursively. A nested object is exposed with a
 
 Collection and bulk-list response ETags are not detail ETags and are never copied to member records. List-origin records and mappings without a usable ETag acquire the matching detail ETag before a mutation. Bulk delete also accepts scalar IDs such as `endpoint.delete([1, 2])`; each ID is resolved with a detail GET before the single collection DELETE. A missing detail ETag stops the mutation.
 
-Transport exceptions expose only the HTTP method, sanitized URL, exception type, and a generic reason. URL userinfo and sensitive query values are removed. They never include the token, `Authorization` or `Cookie` headers, raw header mappings, or a prepared-request representation. Pagination links must remain on the configured origin and API base path.
+Transport exceptions expose only the HTTP method, sanitized URL, exception type, and a generic reason. URL userinfo, fragments, and sensitive query values are removed, including from malformed URLs. They never include the token, `Authorization` or `Cookie` headers, raw header mappings, or a prepared-request representation. Request and pagination targets must remain on the configured origin and API base path; URL userinfo and ambiguous encoded path separators are rejected before transport.
 
 See the focused guides:
 
@@ -104,7 +104,7 @@ The layering selectively adapts the proven pynetbox architecture rather than cop
 ## Security boundaries
 
 - **Token handling**: the token is sent only as `Authorization: Token <token>`; `Api.__repr__` and all public exceptions redact the token, `Authorization`, and `Cookie` headers, and never expose a raw header mapping or prepared-request text.
-- **No retries**: the client makes exactly one attempt per request. It does not retry on timeouts, 5xx responses, or transient network failures — build retry policy at a higher boundary if your workflow needs one.
+- **No retries or automatic redirects**: the client makes exactly one attempt per request. It does not retry on timeouts, 5xx responses, or transient network failures, and it does not follow redirects to targets that have not been validated. Build retry or redirect policy at a higher boundary if your workflow needs one.
 - **Transport error mapping**: network/timeout failures before a response is received become `TransportError`, exposing only the HTTP method, a sanitized URL, the exception type name, and a generic reason — never exception internals that might carry header or credential material.
 
 ## v0.3 non-goals

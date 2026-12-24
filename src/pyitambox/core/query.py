@@ -83,7 +83,7 @@ class Request:
     def get(
         self,
         *,
-        params: dict[str, Any] | None = None,
+        params: dict[Any, Any] | None = None,
         url: str | None = None,
         timeout: float | None = None,
     ) -> ResponseData:
