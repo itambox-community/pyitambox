@@ -702,6 +702,10 @@ def test_url_sanitizer_redacts_mixed_case_percent_encoded_secrets() -> None:
         "mailto:user:password@itam.example.test",
         "mailto:/user:password@itam.example.test",
         "https:///user\\name:password@itam.example.test/api/",
+        "https:/\x00/user:password@itam.example.test/api/",
+        "http:/\x0b/user:password@itam.example.test/api/",
+        "ftp:/\x7f/user:password@itam.example.test/api/",
+        "ws:/\x00/user:password@itam.example.test/api/",
         "://user:password@itam.example.test/api/",
     ],
 )

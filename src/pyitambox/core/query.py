@@ -24,6 +24,8 @@ from typing import TYPE_CHECKING, Any
 if TYPE_CHECKING:
     from ..api import Api
 
+from .response import public_boundary
+
 
 def _is_file_like(value: Any) -> bool:
     return isinstance(value, (io.IOBase,)) or (
@@ -80,6 +82,7 @@ class Request:
             merged_files.update(files)
         return {"form_body": clean_data, "files": merged_files}
 
+    @public_boundary
     def get(
         self,
         *,
@@ -87,13 +90,18 @@ class Request:
         url: str | None = None,
         timeout: float | None = None,
     ) -> ResponseData:
-        return self.api._request(
-            "GET",
-            url or self.url,
-            params=params,
-            timeout=timeout,
-        )
+        try:
+            return self.api._request(
+                "GET",
+                url or self.url,
+                params=params,
+                timeout=timeout,
+            )
+        finally:
+            params = None
+            url = None
 
+    @public_boundary
     def post(
         self,
         data: Any = None,
@@ -102,14 +110,20 @@ class Request:
         files: Any = None,
         timeout: float | None = None,
     ) -> ResponseData:
-        return self.api._request(
-            "POST",
-            self.url,
-            **self._body_kwargs(data, files),
-            headers=headers,
-            timeout=timeout,
-        )
+        try:
+            return self.api._request(
+                "POST",
+                self.url,
+                **self._body_kwargs(data, files),
+                headers=headers,
+                timeout=timeout,
+            )
+        finally:
+            data = None
+            headers = None
+            files = None
 
+    @public_boundary
     def put(
         self,
         data: Any = None,
@@ -118,14 +132,20 @@ class Request:
         files: Any = None,
         timeout: float | None = None,
     ) -> ResponseData:
-        return self.api._request(
-            "PUT",
-            self.url,
-            **self._body_kwargs(data, files),
-            headers=headers,
-            timeout=timeout,
-        )
+        try:
+            return self.api._request(
+                "PUT",
+                self.url,
+                **self._body_kwargs(data, files),
+                headers=headers,
+                timeout=timeout,
+            )
+        finally:
+            data = None
+            headers = None
+            files = None
 
+    @public_boundary
     def patch(
         self,
         data: Any = None,
@@ -134,14 +154,20 @@ class Request:
         files: Any = None,
         timeout: float | None = None,
     ) -> ResponseData:
-        return self.api._request(
-            "PATCH",
-            self.url,
-            **self._body_kwargs(data, files),
-            headers=headers,
-            timeout=timeout,
-        )
+        try:
+            return self.api._request(
+                "PATCH",
+                self.url,
+                **self._body_kwargs(data, files),
+                headers=headers,
+                timeout=timeout,
+            )
+        finally:
+            data = None
+            headers = None
+            files = None
 
+    @public_boundary
     def delete(
         self,
         data: Any = None,
@@ -149,14 +175,19 @@ class Request:
         headers: dict[str, str] | None = None,
         timeout: float | None = None,
     ) -> ResponseData:
-        return self.api._request(
-            "DELETE",
-            self.url,
-            json_body=data,
-            headers=headers,
-            timeout=timeout,
-        )
+        try:
+            return self.api._request(
+                "DELETE",
+                self.url,
+                json_body=data,
+                headers=headers,
+                timeout=timeout,
+            )
+        finally:
+            data = None
+            headers = None
 
+    @public_boundary
     def send(
         self,
         method: str,
@@ -166,25 +197,30 @@ class Request:
         timeout: float | None = None,
     ) -> ResponseData:
         """Send an explicit action request while preserving JSON or text bodies."""
-        verb = method.upper()
-        if verb == "GET":
+        try:
+            verb = method.upper()
+            if verb == "GET":
+                return self.api._request(
+                    verb,
+                    self.url,
+                    headers=headers,
+                    expect_json=False,
+                    timeout=timeout,
+                )
+            if verb not in {"POST", "PUT", "PATCH", "DELETE"}:
+                raise ValueError(f"Unsupported action HTTP method: {method}")
             return self.api._request(
                 verb,
                 self.url,
+                **self._body_kwargs(data, None),
                 headers=headers,
                 expect_json=False,
                 timeout=timeout,
             )
-        if verb not in {"POST", "PUT", "PATCH", "DELETE"}:
-            raise ValueError(f"Unsupported action HTTP method: {method}")
-        return self.api._request(
-            verb,
-            self.url,
-            **self._body_kwargs(data, None),
-            headers=headers,
-            expect_json=False,
-            timeout=timeout,
-        )
+        finally:
+            data = None
+            headers = None
 
+    @public_boundary
     def options(self, *, timeout: float | None = None) -> ResponseData:
         return self.api._request("OPTIONS", self.url, timeout=timeout)

@@ -26,11 +26,13 @@ from requests.utils import unquote_unreserved
 
 from .core.app import App
 from .core.query import ResponseData
+from .core.response import public_boundary
 
 if TYPE_CHECKING:
-    from .exceptions import ContentError, ParameterValidationError
+    from .exceptions import ContentError, ParameterValidationError, RequestError
 
 _MISSING = object()
+_INVALID_JSON = object()
 _READ_ONLY_RESOURCES = frozenset({("compliance", "custody-receipts")})
 _WRITE_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
 _UNSUPPORTED_QUERY_CONTROLS = frozenset({"brief", "fields", "omit"})
@@ -69,6 +71,7 @@ class Api:
     subscriptions: App
     users: App
 
+    @public_boundary
     def __init__(
         self,
         url: str,
@@ -108,16 +111,28 @@ class Api:
             headers["Authorization"] = f"Token {self.token}"
         return headers
 
+    @public_boundary
     def _request_json(self, method: str, url: str, *, timeout: float | None = None) -> Any:
         return self._request(method, url, timeout=timeout).data
 
+    @public_boundary
     def _reject_resource_mutation(self, method: str, url: str) -> None:
-        self._validate_request_target(method, url)
+        try:
+            self._validate_request_target(method, url)
+        finally:
+            url = None  # type: ignore[assignment]
 
+    @public_boundary
     def _pagination_url(self, current_url: str, next_url: str) -> str:
-        candidate = urljoin(current_url, next_url)
-        self._validate_request_target("GET", candidate)
-        return candidate
+        candidate: str | None = None
+        try:
+            candidate = urljoin(current_url, next_url)
+            self._validate_request_target("GET", candidate)
+            return candidate
+        finally:
+            current_url = None  # type: ignore[assignment]
+            next_url = None  # type: ignore[assignment]
+            candidate = None
 
     def _validate_request_target(
         self,
@@ -125,9 +140,15 @@ class Api:
         url: str,
         params: dict[Any, Any] | None = None,
     ) -> None:
-        error = self._request_target_error(method, url, params)
-        if error is not None:
-            raise error
+        error: ParameterValidationError | None = None
+        try:
+            error = self._request_target_error(method, url, params)
+            if error is not None:
+                raise error
+        finally:
+            url = None  # type: ignore[assignment]
+            params = None
+            error = None
 
     def _request_target_error(
         self,
@@ -137,15 +158,25 @@ class Api:
     ) -> ParameterValidationError | None:
         from .exceptions import ParameterValidationError
 
+        secrets: tuple[str, ...] = ()
+        detail: str | None = None
+        error: ParameterValidationError | None = None
         try:
-            self._validate_request_target_details(method, url, params)
-        except ValueError as exc:
-            from .exceptions import sanitize_url
+            try:
+                self._validate_request_target_details(method, url, params)
+            except ValueError as exc:
+                from .exceptions import sanitize_url
 
-            secrets = (self.token,) if self.token else ()
-            detail = sanitize_url(str(exc), secrets)
-            return ParameterValidationError(f"Invalid request URL: {detail}")
-        return None
+                secrets = (self.token,) if self.token else ()
+                detail = sanitize_url(str(exc), secrets)
+                error = ParameterValidationError(f"Invalid request URL: {detail}")
+            return error
+        finally:
+            url = None  # type: ignore[assignment]
+            params = None
+            secrets = None  # type: ignore[assignment]
+            detail = None
+            error = None
 
     def _validate_request_target_details(
         self,
@@ -153,41 +184,60 @@ class Api:
         url: str,
         params: dict[Any, Any] | None = None,
     ) -> None:
-        secrets = (self.token,) if self.token else ()
-        prepared_url = _prepare_request_url(method, url)
-        prepared_base_url = _prepare_request_url(method, self.base_url)
-        base = urlsplit(prepared_base_url)
-        candidate = urlsplit(prepared_url)
-        base_path = _canonical_path(base.path)
-        candidate_path = _canonical_path(candidate.path)
-        if candidate.username is not None or candidate.password is not None:
-            from .exceptions import ParameterValidationError
+        secrets: tuple[str, ...] = ()
+        prepared_url: str | None = None
+        prepared_base_url: str | None = None
+        base: Any = None
+        candidate: Any = None
+        session_params: Any = None
+        try:
+            secrets = (self.token,) if self.token else ()
+            prepared_url = _prepare_request_url(method, url)
+            prepared_base_url = _prepare_request_url(method, self.base_url)
+            base = urlsplit(prepared_base_url)
+            candidate = urlsplit(prepared_url)
+            base_path = _canonical_path(base.path)
+            candidate_path = _canonical_path(candidate.path)
+            if candidate.username is not None or candidate.password is not None:
+                from .exceptions import ParameterValidationError
 
-            raise ParameterValidationError("Request URL userinfo is not supported")
-        if (candidate.scheme or candidate.netloc) and _normalized_origin(
-            candidate
-        ) != _normalized_origin(base):
-            from .exceptions import ParameterValidationError
+                raise ParameterValidationError("Request URL userinfo is not supported")
+            if (candidate.scheme or candidate.netloc) and _normalized_origin(
+                candidate
+            ) != _normalized_origin(base):
+                from .exceptions import ParameterValidationError
 
-            raise ParameterValidationError(
-                "Request URL origin does not match the configured ITAMbox API"
+                raise ParameterValidationError(
+                    "Request URL origin does not match the configured ITAMbox API"
+                )
+            if not _path_is_within_base(candidate_path, base_path):
+                from .exceptions import ParameterValidationError
+
+                raise ParameterValidationError(
+                    "Request URL path is outside the configured ITAMbox API"
+                )
+            _reject_read_only_mutation(
+                method,
+                candidate_path,
+                base_path=base_path,
+                url=url,
+                secrets=secrets,
             )
-        if not _path_is_within_base(candidate_path, base_path):
-            from .exceptions import ParameterValidationError
+            _reject_unsupported_query_controls(prepared_url, params)
+            session_params = getattr(self.http_session, "params", None)
+            if isinstance(session_params, Mapping):
+                _reject_unsupported_query_controls(prepared_url, session_params)
+        finally:
+            url = None  # type: ignore[assignment]
+            params = None
+            secrets = None  # type: ignore[assignment]
+            prepared_url = None
+            prepared_base_url = None
+            base = None
+            candidate = None
+            session_params = None
 
-            raise ParameterValidationError("Request URL path is outside the configured ITAMbox API")
-        _reject_read_only_mutation(
-            method,
-            candidate_path,
-            base_path=base_path,
-            url=url,
-            secrets=secrets,
-        )
-        _reject_unsupported_query_controls(prepared_url, params)
-        session_params = getattr(self.http_session, "params", None)
-        if isinstance(session_params, Mapping):
-            _reject_unsupported_query_controls(prepared_url, session_params)
-
+    @public_boundary
     def _request(
         self,
         method: str,
@@ -201,29 +251,41 @@ class Api:
         expect_json: bool = True,
         timeout: float | None = None,
     ) -> ResponseData:
-        self._validate_request_target(method, url, params)
-        request_headers = self._headers()
-        if headers:
-            request_headers.update(headers)
-        kwargs: dict[str, Any] = {
-            "headers": request_headers,
-            "timeout": self.timeout if timeout is None else timeout,
-            "allow_redirects": False,
-        }
-        if params:
-            kwargs["params"] = params
-        if form_body is not None:
-            kwargs["data"] = form_body
-        elif json_body is not None:
-            kwargs["json"] = json_body
-        if files is not None:
-            kwargs["files"] = files
-        return self._send_and_read_response(
-            method,
-            url,
-            kwargs,
-            expect_json=expect_json,
-        )
+        request_headers: dict[str, str] = {}
+        kwargs: dict[str, Any] = {}
+        try:
+            self._validate_request_target(method, url, params)
+            request_headers = self._headers()
+            if headers:
+                request_headers.update(headers)
+            kwargs = {
+                "headers": request_headers,
+                "timeout": self.timeout if timeout is None else timeout,
+                "allow_redirects": False,
+            }
+            if params:
+                kwargs["params"] = params
+            if form_body is not None:
+                kwargs["data"] = form_body
+            elif json_body is not None:
+                kwargs["json"] = json_body
+            if files is not None:
+                kwargs["files"] = files
+            return self._send_and_read_response(
+                method,
+                url,
+                kwargs,
+                expect_json=expect_json,
+            )
+        finally:
+            url = None  # type: ignore[assignment]
+            json_body = None
+            form_body = None
+            params = None
+            headers = None
+            files = None
+            request_headers = None  # type: ignore[assignment]
+            kwargs = None  # type: ignore[assignment]
 
     def _send_and_read_response(
         self,
@@ -234,53 +296,35 @@ class Api:
         expect_json: bool,
     ) -> ResponseData:
         transport_error: Any = None
+        response: Any = None
+        error_data: Any = None
+        http_error: Any = None
         try:
-            response = getattr(self.http_session, method.lower())(url, **kwargs)
-        except requests.RequestException as exc:
-            from .exceptions import TransportError
-
-            transport_error = TransportError(
-                method=method,
-                url=url,
-                reason=f"{type(exc).__name__}: request failed",
-                secrets=(self.token,) if self.token else (),
-            )
-        if transport_error is not None:
-            raise transport_error
-        if not response.ok or 300 <= response.status_code < 400:
-            from .exceptions import (
-                AuthenticationError,
-                AuthorizationError,
-                ConflictError,
-                PreconditionFailedError,
-                PreconditionRequiredError,
-                RequestError,
-                ValidationError,
-            )
-
             try:
-                error_data = response.json()
-            except ValueError:
+                response = getattr(self.http_session, method.lower())(url, **kwargs)
+            except requests.RequestException as exc:
+                from .exceptions import TransportError
+
+                transport_error = TransportError(
+                    method=method,
+                    url=url,
+                    reason=f"{type(exc).__name__}: request failed",
+                    secrets=(self.token,) if self.token else (),
+                )
+            if transport_error is not None:
+                raise transport_error from None
+            if not response.ok or 300 <= response.status_code < 400:
+                error_data = _response_json(response)
+                http_error = _http_error(
+                    response,
+                    method=method,
+                    url=url,
+                    data=None if error_data is _INVALID_JSON else error_data,
+                    secrets=(self.token,) if self.token else (),
+                )
                 error_data = None
-            error_types = {
-                400: ValidationError,
-                401: AuthenticationError,
-                403: AuthorizationError,
-                409: ConflictError,
-                412: PreconditionFailedError,
-                428: PreconditionRequiredError,
-            }
-            error_type = error_types.get(response.status_code, RequestError)
-            raise error_type(
-                method=method,
-                url=response.url or url,
-                status_code=response.status_code,
-                data=error_data,
-                reason=response.reason or "",
-                headers=response.headers,
-                secrets=(self.token,) if self.token else (),
-            )
-        try:
+                response = None
+                raise http_error from None
             return _response_data(
                 response,
                 method=method,
@@ -289,8 +333,14 @@ class Api:
                 secrets=(self.token,) if self.token else (),
             )
         finally:
+            url = None  # type: ignore[assignment]
+            kwargs = None  # type: ignore[assignment]
+            transport_error = None
             response = None
+            error_data = None
+            http_error = None
 
+    @public_boundary
     def app(self, name: str) -> App:
         """Return a cached application namespace by its literal path."""
         if not isinstance(name, str) or not name.strip():
@@ -302,19 +352,75 @@ class Api:
             self._apps[name] = app_object
             return app_object
 
+    @public_boundary
     def status(self) -> Any:
         """Return the server status document."""
         return self._request_json("GET", f"{self.base_url}status/")
 
+    @public_boundary
     def auth_check(self) -> Any:
         """Return the server's authentication check document."""
         return self._request_json("GET", f"{self.base_url}auth-check/")
 
+    @public_boundary
     def openapi(self) -> dict[str, Any]:
         """Fetch and cache the authenticated OpenAPI document for this client."""
         if self._openapi_cache is _MISSING:
             self._openapi_cache = self._request_json("GET", f"{self.base_url}schema/openapi.json")
         return cast(dict[str, Any], self._openapi_cache)
+
+
+def _response_json(response: requests.Response) -> Any:
+    try:
+        return response.json()
+    except Exception:
+        return _INVALID_JSON
+    finally:
+        response = None  # type: ignore[assignment]
+
+
+def _http_error(
+    response: requests.Response,
+    *,
+    method: str,
+    url: str,
+    data: Any,
+    secrets: tuple[str, ...],
+) -> RequestError:
+    from .exceptions import (
+        AuthenticationError,
+        AuthorizationError,
+        ConflictError,
+        PreconditionFailedError,
+        PreconditionRequiredError,
+        RequestError,
+        ValidationError,
+    )
+
+    try:
+        error_types = {
+            400: ValidationError,
+            401: AuthenticationError,
+            403: AuthorizationError,
+            409: ConflictError,
+            412: PreconditionFailedError,
+            428: PreconditionRequiredError,
+        }
+        error_type = error_types.get(response.status_code, RequestError)
+        return error_type(
+            method=method,
+            url=response.url or url,
+            status_code=response.status_code,
+            data=data,
+            reason=response.reason or "",
+            headers=response.headers,
+            secrets=secrets,
+        )
+    finally:
+        response = None  # type: ignore[assignment]
+        url = None  # type: ignore[assignment]
+        data = None
+        secrets = None  # type: ignore[assignment]
 
 
 def _response_data(
@@ -325,15 +431,17 @@ def _response_data(
     expect_json: bool,
     secrets: tuple[str, ...],
 ) -> ResponseData:
+    data: Any = None
+    content_error: ContentError | None = None
+    result: ResponseData | None = None
     try:
         data = response.text if not expect_json else None
-        content_error: ContentError | None = None
         if expect_json and response.status_code != 204:
-            try:
-                data = response.json()
-            except ValueError:
+            data = _response_json(response)
+            if data is _INVALID_JSON:
                 from .exceptions import ContentError
 
+                data = None
                 content_error = ContentError(
                     method=method,
                     url=response.url or url,
@@ -344,15 +452,20 @@ def _response_data(
                 )
         if content_error is not None:
             raise content_error from None
-        return ResponseData(
+        result = ResponseData(
             data=data,
             status_code=response.status_code,
             headers=dict(response.headers),
             url=response.url or url,
             method=method.upper(),
         )
+        return result
     finally:
         response = None  # type: ignore[assignment]
+        url = None  # type: ignore[assignment]
+        data = None
+        content_error = None
+        secrets = None  # type: ignore[assignment]
 
 
 def _prepare_request_url(method: str, url: str) -> str:
@@ -411,32 +524,51 @@ def _reject_read_only_mutation(
     url: str,
     secrets: tuple[str, ...] = (),
 ) -> None:
-    verb = method.upper()
-    if verb not in _WRITE_METHODS or not _path_is_within_base(path, base_path):
-        return
-    relative_path = path.rstrip("/")[len(base_path.rstrip("/")) :]
-    segments = [segment for segment in relative_path.split("/") if segment]
-    if len(segments) >= 2 and (segments[0], segments[1]) in _READ_ONLY_RESOURCES:
-        from .exceptions import ReadOnlyResourceError
+    try:
+        verb = method.upper()
+        if verb not in _WRITE_METHODS or not _path_is_within_base(path, base_path):
+            return
+        relative_path = path.rstrip("/")[len(base_path.rstrip("/")) :]
+        segments = [segment for segment in relative_path.split("/") if segment]
+        if len(segments) >= 2 and (segments[0], segments[1]) in _READ_ONLY_RESOURCES:
+            from .exceptions import ReadOnlyResourceError
 
-        raise ReadOnlyResourceError(method=verb, url=url, secrets=secrets)
+            raise ReadOnlyResourceError(method=verb, url=url, secrets=secrets)
+    finally:
+        path = None  # type: ignore[assignment]
+        base_path = None  # type: ignore[assignment]
+        url = None  # type: ignore[assignment]
+        secrets = None  # type: ignore[assignment]
 
 
 def _reject_unsupported_query_controls(url: str, params: Mapping[Any, Any] | None = None) -> None:
-    names = {key for key, _ in parse_qsl(urlsplit(url).query, keep_blank_values=True)}
-    for key, value in (params or {}).items():
-        if value is None:
-            continue
-        if isinstance(key, bytes):
-            key = key.decode("utf-8")
-        names.add(str(key))
-    unsupported = sorted(names & _UNSUPPORTED_QUERY_CONTROLS)
-    if unsupported:
-        from .exceptions import ParameterValidationError
+    names: set[str] = set()
+    key: Any = None
+    value: Any = None
+    unsupported: list[str] = []
+    try:
+        names = {key for key, _ in parse_qsl(urlsplit(url).query, keep_blank_values=True)}
+        for key, value in (params or {}).items():
+            if value is None:
+                continue
+            if isinstance(key, bytes):
+                key = key.decode("utf-8")
+            names.add(str(key))
+        unsupported = sorted(names & _UNSUPPORTED_QUERY_CONTROLS)
+        if unsupported:
+            from .exceptions import ParameterValidationError
 
-        raise ParameterValidationError(
-            "Query controls are not in the pinned ITAMbox 1.3.0 contract: " + ", ".join(unsupported)
-        )
+            raise ParameterValidationError(
+                "Query controls are not in the pinned ITAMbox 1.3.0 contract: "
+                + ", ".join(unsupported)
+            )
+    finally:
+        url = None  # type: ignore[assignment]
+        params = None
+        names = None  # type: ignore[assignment]
+        key = None
+        value = None
+        unsupported = None  # type: ignore[assignment]
 
 
 def _normalize_base_url(url: str) -> str:
@@ -458,6 +590,7 @@ def _normalize_base_url(url: str) -> str:
     return urlunsplit((parsed.scheme, parsed.netloc, f"{path}/", parsed.query, parsed.fragment))
 
 
+@public_boundary
 def api(
     url: str,
     token: str | None = None,

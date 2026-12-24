@@ -18,22 +18,27 @@ from __future__ import annotations
 
 from typing import Any
 
-from ..core.response import Record
+from ..core.response import Record, public_boundary
 from .assets import invoke_action
 
 
 class PurchaseOrders(Record):
+    @public_boundary
     def approve(self, data: Any = None, *, etag: str | bool | None = None, **fields: Any) -> Any:
         return invoke_action(self, "approve", data=data, etag=etag, fields=fields)
 
+    @public_boundary
     def cancel(self, data: Any = None, *, etag: str | bool | None = None, **fields: Any) -> Any:
         return invoke_action(self, "cancel", data=data, etag=etag, fields=fields)
 
+    @public_boundary
     def order(self, data: Any = None, *, etag: str | bool | None = None, **fields: Any) -> Any:
         return invoke_action(self, "order", data=data, etag=etag, fields=fields)
 
+    @public_boundary
     def receive(self, data: Any = None, *, etag: str | bool | None = None, **fields: Any) -> Any:
         return invoke_action(self, "receive", data=data, etag=etag, fields=fields)
 
+    @public_boundary
     def reopen(self, data: Any = None, *, etag: str | bool | None = None, **fields: Any) -> Any:
         return invoke_action(self, "reopen", data=data, etag=etag, fields=fields)

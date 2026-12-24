@@ -22,6 +22,8 @@ from typing import Any
 from urllib.parse import parse_qsl, unquote, urlencode, urlsplit, urlunsplit
 
 _URL_IGNORED_CONTROLS = "".join(chr(value) for value in [*range(0x20), 0x7F])
+_URL_IGNORED_CONTROL_TRANSLATION = {ord(character): None for character in _URL_IGNORED_CONTROLS}
+_MAX_REDACTION_DEPTH = 100
 _SENSITIVE_KEYS = {
     "authorization",
     "cookie",
@@ -35,15 +37,24 @@ _SENSITIVE_KEYS = {
 
 def redact(value: Any, secrets: tuple[str, ...] = ()) -> Any:
     """Return a recursively redacted copy suitable for diagnostics."""
+    if _nested_depth(value) > _MAX_REDACTION_DEPTH:
+        return None
+    return _redact_value(value, secrets)
+
+
+def _redact_value(value: Any, secrets: tuple[str, ...]) -> Any:
     if isinstance(value, Mapping):
         return {
-            str(key): "[REDACTED]" if str(key).lower() in _SENSITIVE_KEYS else redact(item, secrets)
+            str(key): (
+                "[REDACTED]"
+                if str(key).lower() in _SENSITIVE_KEYS
+                else _redact_value(item, secrets)
+            )
             for key, item in value.items()
         }
-    if isinstance(value, list):
-        return [redact(item, secrets) for item in value]
-    if isinstance(value, tuple):
-        return tuple(redact(item, secrets) for item in value)
+    if isinstance(value, (list, tuple)):
+        items = [_redact_value(item, secrets) for item in value]
+        return items if isinstance(value, list) else tuple(items)
     if isinstance(value, str):
         redacted = value
         for secret in secrets:
@@ -53,9 +64,24 @@ def redact(value: Any, secrets: tuple[str, ...] = ()) -> Any:
     return value
 
 
+def _nested_depth(value: Any) -> int:
+    maximum = 0
+    pending = [(value, 1)]
+    while pending:
+        current, depth = pending.pop()
+        maximum = max(maximum, depth)
+        if maximum > _MAX_REDACTION_DEPTH:
+            return maximum
+        if isinstance(current, Mapping):
+            pending.extend((item, depth + 1) for item in current.values())
+        elif isinstance(current, (list, tuple)):
+            pending.extend((item, depth + 1) for item in current)
+    return maximum
+
+
 def sanitize_url(url: str, secrets: tuple[str, ...] = ()) -> str:
     """Remove URL credentials and sensitive query values from diagnostics."""
-    candidate = str(url).strip()
+    candidate = str(url).strip().translate(_URL_IGNORED_CONTROL_TRANSLATION)
     if _has_ambiguous_userinfo(candidate):
         return "[REDACTED URL]"
     try:
@@ -90,7 +116,7 @@ def _sanitize_parsed_url(url: str, secrets: tuple[str, ...]) -> str:
 
 
 def _has_ambiguous_userinfo(url: str) -> bool:
-    candidate = url.translate({ord(character): None for character in _URL_IGNORED_CONTROLS})
+    candidate = url.translate(_URL_IGNORED_CONTROL_TRANSLATION)
     scheme = re.match(r"^[A-Za-z][A-Za-z0-9+.-]*:", candidate)
     remainder = candidate[scheme.end() :] if scheme else candidate
     if not scheme and not remainder.startswith(("/", "\\", ":")):
@@ -133,7 +159,7 @@ def _redact_url_secrets(url: str, secrets: tuple[str, ...]) -> str:
 
 
 def _sanitize_malformed_url(url: str) -> str:
-    candidate = url.translate({ord(character): None for character in _URL_IGNORED_CONTROLS})
+    candidate = url.translate(_URL_IGNORED_CONTROL_TRANSLATION)
     candidate = candidate.split("#", 1)[0].split("?", 1)[0].rstrip()
     scheme = re.match(r"^[A-Za-z][A-Za-z0-9+.-]*:", candidate)
     authority_start = scheme.end() if scheme else 0
