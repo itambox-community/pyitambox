@@ -65,6 +65,8 @@ def _is_nested_resource(value: Mapping[str, Any]) -> bool:
 class _NestedRecord(Mapping[str, Any]):
     """Read-only API representation nested inside a top-level record."""
 
+    _values: dict[str, Any]
+
     def __init__(self, values: Mapping[str, Any]) -> None:
         object.__setattr__(
             self,
