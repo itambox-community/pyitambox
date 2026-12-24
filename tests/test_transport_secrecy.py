@@ -71,3 +71,57 @@ def test_transport_error_severs_raw_exception_chain_and_request() -> None:
     assert error.__context__ is None
     assert all(value not in rendered for value in forbidden)
     assert getattr(error, "request", None) is None
+
+
+def test_content_error_severs_raw_response_and_exception_context() -> None:
+    import traceback
+
+    import responses
+
+    from pyitambox import api
+    from pyitambox.core.query import Request
+    from pyitambox.exceptions import ContentError
+
+    secret = "content-error-response-secret"
+    url = "https://itam.example.test/api/assets/assets/"
+    with responses.RequestsMock() as mocked:
+        mocked.add(responses.GET, url, body=f"token={secret}", status=200)
+        client = api("https://itam.example.test", token=secret)
+        with pytest.raises(ContentError) as captured:
+            Request(client, url).get()
+
+    error = captured.value
+    rendered = "".join(traceback.format_exception(error))
+    assert error.__cause__ is None
+    assert error.__context__ is None
+    assert secret not in str(error)
+    assert secret not in rendered
+    assert not isinstance(error.__cause__, requests.RequestException)
+    assert not isinstance(error.__context__, requests.RequestException)
+    traceback_entry = error.__traceback__
+    while traceback_entry is not None:
+        if traceback_entry.tb_frame.f_code.co_filename.endswith("/pyitambox/api.py"):
+            assert not any(
+                isinstance(value, requests.Response)
+                for value in traceback_entry.tb_frame.f_locals.values()
+            )
+        traceback_entry = traceback_entry.tb_next
+
+
+def test_content_error_does_not_chain_its_own_json_decode_failure() -> None:
+    import responses
+
+    from pyitambox import api
+    from pyitambox.core.query import Request
+    from pyitambox.exceptions import ContentError
+
+    url = "https://itam.example.test/api/assets/assets/"
+    with responses.RequestsMock() as mocked:
+        mocked.add(responses.GET, url, body="not-json", status=200)
+        client = api("https://itam.example.test")
+        with pytest.raises(ContentError) as captured:
+            Request(client, url).get()
+
+    assert captured.value.__cause__ is None
+    context = captured.value.__context__
+    assert context is None or not isinstance(context, requests.RequestException)

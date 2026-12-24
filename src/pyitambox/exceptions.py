@@ -93,14 +93,28 @@ def _has_ambiguous_userinfo(url: str) -> bool:
     candidate = url.translate({ord(character): None for character in _URL_IGNORED_CONTROLS})
     scheme = re.match(r"^[A-Za-z][A-Za-z0-9+.-]*:", candidate)
     remainder = candidate[scheme.end() :] if scheme else candidate
-    if not remainder.startswith("//"):
+    if not scheme and not remainder.startswith(("/", "\\", ":")):
         return False
-    authority_and_path = remainder[2:]
-    authority = next((segment for segment in authority_and_path.split("/") if segment), "")
-    if "@" not in authority:
-        return not authority
-    userinfo = authority.split("@", 1)[0]
-    return remainder.startswith("///") or "?" in userinfo or "#" in userinfo or not authority
+    marker_match = re.match(r"^[:/\\]*", remainder)
+    marker = marker_match.group(0) if marker_match else ""
+    authority_and_path = remainder[len(marker) :]
+    if scheme and scheme.group(0).lower() == "mailto:":
+        return ":" in authority_and_path.split("@", 1)[0]
+    if marker in {"", "/", "\\"} and scheme:
+        return "@" in authority_and_path
+    if not marker or (marker in {"/", "\\"} and not scheme):
+        return False
+    if "@" not in authority_and_path:
+        return not authority_and_path and len(marker) >= 2 and ":" not in marker
+    authority = re.split(r"[/\\]", authority_and_path, maxsplit=1)[0]
+    userinfo = authority_and_path.split("@", 1)[0]
+    return (
+        marker != "//"
+        or "\\" in authority_and_path[: authority_and_path.find("@")]
+        or "?" in userinfo
+        or "#" in userinfo
+        or not authority
+    )
 
 
 def _redact_url_secrets(url: str, secrets: tuple[str, ...]) -> str:

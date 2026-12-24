@@ -685,6 +685,24 @@ def test_url_sanitizer_redacts_mixed_case_percent_encoded_secrets() -> None:
         "https:///user:password@itam.example.test/api/",
         "https:////user:password@itam.example.test/api/",
         "https://user:pa?ss@itam.example.test:bad/api/",
+        "https:/user:password@itam.example.test/api/",
+        "https:\\user:password@itam.example.test\\api\\",
+        "https:\\\\user:password@itam.example.test\\\\api\\\\",
+        r"https://\/user:password@itam.example.test/api/",
+        "https:::/user:password@itam.example.test/api/",
+        "https:user:password@itam.example.test/api/",
+        "https:/username@itam.example.test/api/",
+        "https:username@itam.example.test/api/",
+        "https:\\username@itam.example.test\\api\\",
+        "ftp:///user:password@itam.example.test/api/",
+        "ftp:/user:password@itam.example.test/api/",
+        "ftp:user:password@itam.example.test/api/",
+        "ftp:\\user:password@itam.example.test\\api\\",
+        "mailto:///user:password@itam.example.test/api/",
+        "mailto:user:password@itam.example.test",
+        "mailto:/user:password@itam.example.test",
+        "https:///user\\name:password@itam.example.test/api/",
+        "://user:password@itam.example.test/api/",
     ],
 )
 def test_url_sanitizer_removes_userinfo_from_ambiguous_authorities(url: str) -> None:
@@ -695,6 +713,24 @@ def test_url_sanitizer_removes_userinfo_from_ambiguous_authorities(url: str) -> 
     assert "user" not in sanitized
     assert "password" not in sanitized
     assert "pa?ss" not in sanitized
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "@users",
+        "user@example.test",
+        "mailto:user@example.test",
+        "/user@example.test",
+        "mailto:/user@example.test",
+        "/api/users/user@example.test/",
+        "https://itam.example.test/api/users/user@example.test/",
+    ],
+)
+def test_url_sanitizer_preserves_non_authority_at_signs(url: str) -> None:
+    from pyitambox.exceptions import sanitize_url
+
+    assert sanitize_url(url) == url
 
 
 def test_url_sanitizer_redacts_secrets_in_every_component_without_reparsing() -> None:

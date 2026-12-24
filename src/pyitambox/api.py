@@ -28,7 +28,7 @@ from .core.app import App
 from .core.query import ResponseData
 
 if TYPE_CHECKING:
-    from .exceptions import ParameterValidationError
+    from .exceptions import ContentError, ParameterValidationError
 
 _MISSING = object()
 _READ_ONLY_RESOURCES = frozenset({("compliance", "custody-receipts")})
@@ -218,6 +218,21 @@ class Api:
             kwargs["json"] = json_body
         if files is not None:
             kwargs["files"] = files
+        return self._send_and_read_response(
+            method,
+            url,
+            kwargs,
+            expect_json=expect_json,
+        )
+
+    def _send_and_read_response(
+        self,
+        method: str,
+        url: str,
+        kwargs: dict[str, Any],
+        *,
+        expect_json: bool,
+    ) -> ResponseData:
         transport_error: Any = None
         try:
             response = getattr(self.http_session, method.lower())(url, **kwargs)
@@ -265,28 +280,16 @@ class Api:
                 headers=response.headers,
                 secrets=(self.token,) if self.token else (),
             )
-        data = response.text if not expect_json else None
-        if expect_json and response.status_code != 204:
-            try:
-                data = response.json()
-            except ValueError as exc:
-                from .exceptions import ContentError
-
-                raise ContentError(
-                    method=method,
-                    url=response.url or url,
-                    status_code=response.status_code,
-                    reason=response.reason or "",
-                    headers=response.headers,
-                    secrets=(self.token,) if self.token else (),
-                ) from exc
-        return ResponseData(
-            data=data,
-            status_code=response.status_code,
-            headers=dict(response.headers),
-            url=response.url or url,
-            method=method.upper(),
-        )
+        try:
+            return _response_data(
+                response,
+                method=method,
+                url=url,
+                expect_json=expect_json,
+                secrets=(self.token,) if self.token else (),
+            )
+        finally:
+            response = None
 
     def app(self, name: str) -> App:
         """Return a cached application namespace by its literal path."""
@@ -312,6 +315,44 @@ class Api:
         if self._openapi_cache is _MISSING:
             self._openapi_cache = self._request_json("GET", f"{self.base_url}schema/openapi.json")
         return cast(dict[str, Any], self._openapi_cache)
+
+
+def _response_data(
+    response: requests.Response,
+    *,
+    method: str,
+    url: str,
+    expect_json: bool,
+    secrets: tuple[str, ...],
+) -> ResponseData:
+    try:
+        data = response.text if not expect_json else None
+        content_error: ContentError | None = None
+        if expect_json and response.status_code != 204:
+            try:
+                data = response.json()
+            except ValueError:
+                from .exceptions import ContentError
+
+                content_error = ContentError(
+                    method=method,
+                    url=response.url or url,
+                    status_code=response.status_code,
+                    reason=response.reason or "",
+                    headers=response.headers,
+                    secrets=secrets,
+                )
+        if content_error is not None:
+            raise content_error from None
+        return ResponseData(
+            data=data,
+            status_code=response.status_code,
+            headers=dict(response.headers),
+            url=response.url or url,
+            method=method.upper(),
+        )
+    finally:
+        response = None  # type: ignore[assignment]
 
 
 def _prepare_request_url(method: str, url: str) -> str:
