@@ -57,4 +57,4 @@ except CountCappedError as exc:
 
 ## Compatibility
 
-The pagination and count behavior is tied to the `v0.3.0rc2` release candidate, ITAMbox `1.3.0`, and source/OpenAPI SHA `21ce9213fc4d6277c4d84c13ee1470ac9fc178c2`. See [Compatibility](compatibility.md) for the full support statement. The contract can evolve; strict validation is the opt-in guard against accepting unsupported query parameters.
+The pagination and count behavior is tied to the `v1.0.0rc2` release candidate, ITAMbox `1.3.0`, and source/OpenAPI SHA `21ce9213fc4d6277c4d84c13ee1470ac9fc178c2`. See [Compatibility](compatibility.md) for the full support statement. The contract can evolve; strict validation is the opt-in guard against accepting unsupported query parameters.
