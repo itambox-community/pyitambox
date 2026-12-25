@@ -1,0 +1,197 @@
+name: Guarded release
+
+"on":
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: Full 40-character lowercase commit SHA on main to release
+        required: true
+        type: string
+      tag:
+        description: Release tag in v<version> form matching pyproject.toml
+        required: true
+        type: string
+      mode:
+        description: rehearsal builds disposable artifacts; draft-release also prepares a draft GitHub Release
+        required: true
+        default: rehearsal
+        type: choice
+        options:
+          - rehearsal
+          - draft-release
+
+permissions:
+  contents: read
+
+concurrency:
+  group: guarded-release-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Validate release metadata
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.guard.outputs.version }}
+      tag: ${{ steps.guard.outputs.tag }}
+      reviewed_source: ${{ steps.guard.outputs.source_sha }}
+      short_sha: ${{ steps.guard.outputs.short_sha }}
+      main_sha: ${{ steps.guard.outputs.main_sha }}
+      prerelease: ${{ steps.guard.outputs.prerelease }}
+      artifact_name: ${{ steps.guard.outputs.artifact_name }}
+    steps:
+      - name: Require dispatch from main
+        env:
+          DISPATCH_REF: ${{ github.ref }}
+        run: test "$DISPATCH_REF" = "refs/heads/main"
+      - name: Check out main history for review ancestry
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install packaging for version validation
+        run: python3 -m pip install --disable-pip-version-check packaging==26.3
+      - name: Validate version, tag, changelog, and reviewed source commit
+        id: guard
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
+          RELEASE_TAG: ${{ inputs.tag }}
+          RELEASE_MODE: ${{ inputs.mode }}
+        run: |
+          mkdir -p release-manifest
+          python3 scripts/validate_release.py \
+            --source-sha "$SOURCE_SHA" \
+            --tag "$RELEASE_TAG" \
+            --mode "$RELEASE_MODE" \
+            --main-ref HEAD \
+            --manifest release-manifest/release.json \
+            --github-output "$GITHUB_OUTPUT"
+      - name: Upload the validated release manifest
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-manifest-${{ steps.guard.outputs.short_sha }}
+          path: release-manifest/release.json
+          retention-days: 7
+
+  build:
+    name: Build and checksum release artifacts
+    needs: validate
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the exact reviewed commit
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.validate.outputs.reviewed_source }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify the checked out commit matches the validated source SHA
+        env:
+          SOURCE_SHA: ${{ needs.validate.outputs.reviewed_source }}
+        run: test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install locked dependencies
+        run: uv sync --locked --all-groups
+      - name: Build wheel and sdist
+        run: uv build
+      - name: Validate distribution metadata with twine
+        run: uvx --from twine==7.0.0 twine check dist/*
+      - name: Download the validated release manifest
+        uses: actions/download-artifact@v7
+        with:
+          name: release-manifest-${{ needs.validate.outputs.short_sha }}
+          path: release-bundle
+      - name: Check out trusted release tooling from main
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          path: tooling
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify the tooling checkout matches the validated main SHA
+        env:
+          MAIN_SHA: ${{ needs.validate.outputs.main_sha }}
+        run: test "$(git -C tooling rev-parse HEAD)" = "$MAIN_SHA"
+      - name: Verify artifacts, write release notes, and generate checksums
+        env:
+          VERSION: ${{ needs.validate.outputs.version }}
+          SOURCE_SHA: ${{ needs.validate.outputs.reviewed_source }}
+        run: |
+          python3 tooling/scripts/prepare_release_bundle.py \
+            --dist-dir dist \
+            --bundle-dir release-bundle \
+            --manifest release-bundle/release.json \
+            --version "$VERSION" \
+            --source-sha "$SOURCE_SHA"
+      - name: Upload the revision-bound release bundle
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ needs.validate.outputs.artifact_name }}
+          path: release-bundle
+          retention-days: 7
+
+  draft-release:
+    name: Prepare draft GitHub Release
+    needs: [validate, build]
+    if: ${{ inputs.mode == 'draft-release' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download the revision-bound release bundle
+        uses: actions/download-artifact@v7
+        with:
+          name: ${{ needs.validate.outputs.artifact_name }}
+          path: release-bundle
+      - name: Refuse to overwrite an existing release or draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.validate.outputs.tag }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          tags="$(gh api --paginate "repos/$REPOSITORY/releases?per_page=100" --jq '.[].tag_name')"
+          if printf '%s\n' "$tags" | grep -Fxq "$RELEASE_TAG"; then
+            echo "::error::a GitHub Release or draft already exists for $RELEASE_TAG"
+            exit 1
+          fi
+      - name: Create a draft GitHub Release for the exact validated commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_SHA: ${{ needs.validate.outputs.reviewed_source }}
+          RELEASE_TAG: ${{ needs.validate.outputs.tag }}
+          VERSION: ${{ needs.validate.outputs.version }}
+          PRERELEASE: ${{ needs.validate.outputs.prerelease }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          args=(
+            release create "$RELEASE_TAG"
+            --repo "$REPOSITORY"
+            --draft
+            --target "$SOURCE_SHA"
+            --title "pyitambox v$VERSION"
+            --notes-file release-bundle/release-notes.md
+          )
+          if [ "$PRERELEASE" = "true" ]; then
+            args+=(--prerelease)
+          fi
+          gh "${args[@]}" \
+            release-bundle/pyitambox-*.whl \
+            release-bundle/pyitambox-*.tar.gz \
+            release-bundle/SHA256SUMS
