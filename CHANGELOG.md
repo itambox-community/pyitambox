@@ -2,11 +2,17 @@
 
 All notable changes to pyitambox are documented here.
 
-## [1.0.0rc1] - Unreleased
+## [Unreleased]
+
+### Changed
+
+- Updated documentation and metadata for public repository visibility: removed private-repository wording from installation, security, release-preparation, and provenance notes; documented that CodeQL results remain in the artifact-and-gate path by choice; corrected the Git install URL to `itambox-community/pyitambox`; and reflected the published `v1.0.0rc1` tag and prerelease.
+
+## [1.0.0rc1] - 2026-12-25
 
 ### Added
 
-- Reserved immutable prerelease identity `v1.0.0rc1`; after approval, the annotated tag and prerelease GitHub Release must record the full approved client source SHA.
+- Immutable prerelease identity `v1.0.0rc1`, recorded by the annotated tag and prerelease GitHub Release at the approved client source SHA.
 - Guarded manually dispatched release workflow (`.github/workflows/release.yml`) with exact-commit and normalized PEP 440 metadata validation (`scripts/validate_release.py`), checksummed rehearsal bundles verified with trusted tooling from the validated `main` commit (`scripts/prepare_release_bundle.py`), tag-scoped concurrency, and an explicit draft-only GitHub Release mode; permissions, required checks, and rollback behavior are documented in `docs/releasing.md`.
 - Reproducible release artifacts with pinned `SOURCE_DATE_EPOCH=1580601600` and `hatchling==1.33.0`: the guarded workflow and CI rebuild the reviewed commit twice from clean `git archive` exports with different checkout mtimes and require identical wheel and sdist hashes (`scripts/verify_reproducible_build.py`).
 - Machine-checkable release evidence bound to the exact source commit: deterministic CycloneDX 1.6 SBOM generated from `pyproject.toml` and the `uv.lock` runtime closure (`scripts/generate_sbom.py`), an unsigned deterministic in-toto Statement v1 with SLSA provenance v1 predicate covering the wheel, sdist, and SBOM (`scripts/generate_provenance.py`), extended `release.json` manifest with repository, epoch, and artifact sizes/digests, and `SHA256SUMS` covering every bundle file.
@@ -24,11 +30,11 @@ All notable changes to pyitambox are documented here.
 - Supported ITAMbox server revision: exactly `1.3.0` / `21ce9213fc4d6277c4d84c13ee1470ac9fc178c2`.
 - Offline schema and mock evidence only; no runtime compatibility certification or live writes.
 
-## [0.3.0rc1] - Unreleased
+## [0.3.0rc1] - 2026-12-24
 
 ### Added
 
-- Reserved immutable prerelease identity `v0.3.0rc1`; after approval, the annotated tag and prerelease GitHub Release must record the full approved client source SHA.
+- Immutable prerelease identity `v0.3.0rc1`, recorded by the annotated tag and prerelease GitHub Release at the approved client source SHA.
 - Exact ITAMbox `1.3.0` contract at `21ce9213fc4d6277c4d84c13ee1470ac9fc178c2`, including authoritative schema SHA-256 and pinned component-schema evidence.
 - Offline 1.3.0 mocks for status, auth check, OpenAPI discovery, asset list/detail, keyset/offset pagination, exact/capped counts, nullable license assignments, and custody-receipt reads.
 - `ReadOnlyResourceError` and client-side enforcement for every custody-receipt write path.
@@ -55,7 +61,7 @@ All notable changes to pyitambox are documented here.
 ### Added
 
 - CI: `twine check` metadata validation for the built distributions, a clean-environment wheel install with a public API smoke test, a Windows development smoke job on Python 3.12, Node 24 action majors, and a workflow contract test that pins these jobs.
-- CodeQL analysis for Python and GitHub Actions (`codeql.yml`): SARIF results are kept as workflow artifacts and gated by `scripts/check_codeql_sarif.py`, because code-scanning upload requires GitHub Advanced Security that this private repository does not have; `docs/security.md` records the triage procedure.
+- CodeQL analysis for Python and GitHub Actions (`codeql.yml`): SARIF results are kept as workflow artifacts and gated by `scripts/check_codeql_sarif.py`, so the scan runs with read-only permissions and every run is evaluated by the repository's fail-closed gate; `docs/security.md` records the triage procedure.
 - Dependency scanning: the `dependencies` CI job exports the locked dependency set and fails on any `pip-audit` finding; `.github/dependabot.yml` enables weekly `uv` and `github-actions` updates.
 - Secret scanning: the `secrets` CI job installs checksum-verified gitleaks 8.30.1, proves fail-closed redaction with a planted synthetic key, and scans the repository with `.gitleaks.toml`.
 - Typed action wrappers for the ITAMbox `1.0.0-beta.6` surface:

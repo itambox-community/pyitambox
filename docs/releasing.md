@@ -56,7 +56,7 @@ Before dispatching a release run, the exact `source_sha` must have all mandatory
 - `Secret scan`;
 - `CodeQL (python)` and `CodeQL (actions)`.
 
-Branch protection and rulesets are unavailable on this private GitHub Free repository, so the workflow cannot query a required-status gate. The maintainer must verify those check runs on the exact commit SHA before dispatch; the workflow enforces the commit identity, metadata, and permission boundaries it can prove from the repository and Git history.
+Branch protection or rulesets on `main` are the enforcement layer for required status checks; the workflow itself cannot query that gate. The maintainer must verify those check runs on the exact commit SHA before dispatch. The workflow enforces the commit identity, metadata, and permission boundaries it can prove from the repository and Git history.
 
 ## Workflow inputs and modes
 
@@ -120,7 +120,7 @@ The provenance statement is an unsigned in-toto Statement v1 (`_type: https://in
 - `buildDefinition.resolvedDependencies`: `git+<repository>@<source_sha>` with the commit SHA in `digest.sha1`;
 - `runDetails.builder.id`: `https://github.com/itambox-community/pyitambox/.github/workflows/release.yml@refs/heads/main`.
 
-Provenance limitations are explicit: this repository is a private GitHub Free repository, so GitHub artifact attestations, Sigstore signing, and `id-token`/`attestations` permissions are unavailable, and this workflow intentionally adds no signing key, no repository secret, and no upload to a third-party attestation service. The statement is deterministic and covered by `SHA256SUMS`; it proves internal consistency and exact source-commit binding to anyone who downloaded the bundle, but it is not a cryptographic signature and does not by itself prove who produced the files. Authenticity relies on the bundle coming from the `Guarded release` workflow run in this repository and on maintainer review of the exact source commit. Do not describe these files as signed, attested, or verified by GitHub attestations.
+Provenance limitations are explicit: the statement is unsigned and self-contained. The workflow intentionally adds no signing key, stores no repository secret, grants no `id-token` or `attestations` permission, and does not upload to a third-party attestation service, so it produces no GitHub artifact attestations or Sigstore signatures; enabling them would be a separate, permission-expanding change. The statement is deterministic and covered by `SHA256SUMS`; it proves internal consistency and exact source-commit binding to anyone who downloaded the bundle, but it is not a cryptographic signature and does not by itself prove who produced the files. Authenticity relies on the bundle coming from the `Guarded release` workflow run in this repository and on maintainer review of the exact source commit. Do not describe these files as signed, attested, or verified by GitHub attestations.
 
 ## Clean-consumer verification
 

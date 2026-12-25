@@ -6,11 +6,10 @@ This repository runs repository-native security gates in GitHub Actions. Each ga
 
 `.github/workflows/codeql.yml` analyses the client (`python`) and the workflow files (`actions`) on every pull request, on pushes to `main`, and on a weekly schedule. The workflow grants `contents: read` at the top level and adds `actions: read` to the analysis job, which the CodeQL action needs to look up the workflow run; no step holds a write permission. It runs `github/codeql-action/init` and `github/codeql-action/analyze` with `upload: never`:
 
-- Code scanning, the GitHub alerting surface, requires GitHub Advanced Security. The `itambox-community` organization is on the Free plan and this repository is private, so code scanning is not available.
-- The workflow therefore keeps the SARIF results as workflow artifacts (`codeql-sarif-python` and `codeql-sarif-actions`, retained for 30 days) and gates the job with `scripts/check_codeql_sarif.py`.
+- The workflow deliberately keeps the SARIF results as workflow artifacts (`codeql-sarif-python` and `codeql-sarif-actions`, retained for 30 days) and gates the job with `scripts/check_codeql_sarif.py`, so every run is evaluated by the repository's fail-closed gate without granting a write permission.
 - The gate fails the job when the SARIF contains a result with level `error` or `warning` and no accepted suppression; a result without a level counts as `warning`. It prints one `ruleId at file:line` line per actionable finding and never prints code snippets, secrets, or raw SARIF.
 
-When code scanning becomes available, either through GitHub Advanced Security for the repository or by making the repository public, switch the `analyze` step to `upload: always`, add `security-events: write` to the workflow permissions, and drop the artifact and gate steps. The query set and the analysis scope stay unchanged.
+Code scanning is available for public repositories, but this workflow does not upload SARIF to the GitHub code-scanning surface. To enable that surface as well, switch the `analyze` step to `upload: always`, add `security-events: write` to the workflow permissions, and drop the artifact and gate steps. The query set and the analysis scope stay unchanged.
 
 ### Triage procedure for a CodeQL result
 
