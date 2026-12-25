@@ -93,6 +93,7 @@ See the focused guides:
 - [Pagination and counts](docs/pagination.md)
 - [Writes and ETags](docs/writes-and-etags.md)
 - [Security analysis and alert handling](docs/security.md)
+- [Guarded release preparation](docs/releasing.md)
 - [Documentation index](docs/index.md)
 
 ## Compatibility and provenance
@@ -109,4 +110,4 @@ The layering selectively adapts the proven pynetbox architecture rather than cop
 
 ## v0.3 non-goals
 
-This release does not include GraphQL, SCIM, asynchronous transport, generated schema-model bulk, retries, plugin discovery, signature-provider configuration, PyPI publication, release automation, or live writes against a persistent demo environment. Runtime verification against a non-production system requires separate authorization and read-only credentials.
+This release does not include GraphQL, SCIM, asynchronous transport, generated schema-model bulk, retries, plugin discovery, signature-provider configuration, PyPI publication, automatic release publication, or live writes against a persistent demo environment. Release candidates are prepared only through the manually dispatched guarded workflow described in [docs/releasing.md](docs/releasing.md). Runtime verification against a non-production system requires separate authorization and read-only credentials.
