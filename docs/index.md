@@ -4,7 +4,7 @@
 
 ## Compatibility
 
-This `0.3.0rc1` documentation reserves immutable client release identity `v0.3.0rc1`, to be tagged from the approved head with its full source SHA, and targets exactly ITAMbox `1.3.0` at source/OpenAPI revision:
+This `1.0.0rc1` documentation reserves immutable client release identity `v1.0.0rc1`, to be tagged from the approved head with its full source SHA, and targets exactly ITAMbox `1.3.0` at source/OpenAPI revision:
 
 `21ce9213fc4d6277c4d84c13ee1470ac9fc178c2`
 
@@ -26,4 +26,4 @@ The API is still prerelease. The client uses dynamic records and a compact contr
 
 Use a read-only token for discovery and reporting. Use a separate least-privileged write token only for required mutations. No guide contains a real credential, and no documentation test contacts an ITAMbox server.
 
-GraphQL, SCIM, async transport, generated schema-model bulk, retries, plugin discovery, signature-provider configuration, and persistent demo writes are outside v0.3. Release candidates are prepared only through the manual guarded workflow in [Releasing](releasing.md); PyPI publication is prepared in [Publishing](publishing.md) behind explicit approval and Trusted Publishing, and automatic publication from branch pushes is not supported.
+GraphQL, SCIM, async transport, generated schema-model bulk, retries, plugin discovery, signature-provider configuration, and persistent demo writes are outside v1.0. Release candidates are prepared only through the manual guarded workflow in [Releasing](releasing.md); PyPI publication is prepared in [Publishing](publishing.md) behind explicit approval and Trusted Publishing, and automatic publication from branch pushes is not supported.

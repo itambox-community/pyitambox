@@ -2,7 +2,7 @@
 
 ## Immutable client and server identities
 
-`pyitambox` `0.3.0rc1` uses the reserved immutable client identity `v0.3.0rc1`. After review and green mandatory checks, an annotated tag and prerelease GitHub Release must be created from the approved head and record its complete client source SHA. Until that release exists, install only a reviewed full commit SHA; a package version without the tag/SHA pair is not a supported release identity.
+`pyitambox` `1.0.0rc1` uses the reserved immutable client identity `v1.0.0rc1`. After review and green mandatory checks, an annotated tag and prerelease GitHub Release must be created from the approved head and record its complete client source SHA. Until that release exists, install only a reviewed full commit SHA; a package version without the tag/SHA pair is not a supported release identity.
 
 The client targets exactly ITAMbox `1.3.0`, source revision:
 
@@ -40,7 +40,7 @@ Dynamic records preserve additive fields, omitted properties, and null values. C
 
 ## Versioning and deprecation
 
-The package follows Semantic Versioning 2.0.0 and uses PEP 440 prerelease identifiers. The package version is never the server version. While the major version is `0`, a minor release may contain a breaking public API change; the CHANGELOG identifies it under **Changed** or **Removed**.
+The package follows Semantic Versioning 2.0.0 and uses PEP 440 prerelease identifiers. The package version is never the server version. Releases before `1.0.0` allowed breaking public API changes in minor releases; from `1.0.0` onward, a breaking public API change requires a new major version. The CHANGELOG identifies breaking changes under **Changed** or **Removed**.
 
 The public API is exactly `pyitambox.__all__` plus the documented `Api`, `App`, `Endpoint`, `Record`, and `RecordSet` members. `tests/test_public_api.py` pins the export list.
 

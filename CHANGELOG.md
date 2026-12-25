@@ -2,15 +2,32 @@
 
 All notable changes to pyitambox are documented here.
 
+## [1.0.0rc1] - Unreleased
+
+### Added
+
+- Reserved immutable prerelease identity `v1.0.0rc1`; after approval, the annotated tag and prerelease GitHub Release must record the full approved client source SHA.
+- Guarded manually dispatched release workflow (`.github/workflows/release.yml`) with exact-commit and normalized PEP 440 metadata validation (`scripts/validate_release.py`), checksummed rehearsal bundles verified with trusted tooling from the validated `main` commit (`scripts/prepare_release_bundle.py`), tag-scoped concurrency, and an explicit draft-only GitHub Release mode; permissions, required checks, and rollback behavior are documented in `docs/releasing.md`.
+- Reproducible release artifacts with pinned `SOURCE_DATE_EPOCH=1580601600` and `hatchling==1.33.0`: the guarded workflow and CI rebuild the reviewed commit twice from clean `git archive` exports with different checkout mtimes and require identical wheel and sdist hashes (`scripts/verify_reproducible_build.py`).
+- Machine-checkable release evidence bound to the exact source commit: deterministic CycloneDX 1.6 SBOM generated from `pyproject.toml` and the `uv.lock` runtime closure (`scripts/generate_sbom.py`), an unsigned deterministic in-toto Statement v1 with SLSA provenance v1 predicate covering the wheel, sdist, and SBOM (`scripts/generate_provenance.py`), extended `release.json` manifest with repository, epoch, and artifact sizes/digests, and `SHA256SUMS` covering every bundle file.
+- Read-only, standard-library clean-consumer verifier for downloaded release bundles (`scripts/verify_release_bundle.py`); `docs/releasing.md` documents the reproducibility expectations, bundle contents, unsigned provenance limitations, verification commands, retention, and failure semantics.
+- PyPI Trusted Publishing preparation (`docs/publishing.md`, `.github/workflows/publish-pypi.yml`, `scripts/check_publish_boundary.py`, and the `pypi-rehearsal` CI job): documented pending-publisher and OIDC mapping, a dedicated `pypi` environment and upload job isolated from build and rehearsal jobs, a network-free rehearsal that reaches the upload boundary with publishing disabled, and separate PyPI-versus-source rollback procedures. No PyPI project or upload exists and no long-lived upload token is stored or required.
+
+### Changed
+
+- Replaced non-reserved example hostnames with reserved `example.com` names across documentation, CI smoke examples, and tests; scheme, paths, credentials, assertions, and behavior are unchanged.
+- Updated development dependencies in `uv.lock`: mypy 2.5.0 with explicit typing for the nested record value mapping, pytest 9.2.0, PyYAML 6.0.5, responses 0.26.3, and types-requests 2.33.0.20261030.
+
+### Compatibility
+
+- Supported client release: `v1.0.0rc1` with its recorded full source SHA.
+- Supported ITAMbox server revision: exactly `1.3.0` / `21ce9213fc4d6277c4d84c13ee1470ac9fc178c2`.
+- Offline schema and mock evidence only; no runtime compatibility certification or live writes.
+
 ## [0.3.0rc1] - Unreleased
 
 ### Added
 
-- Reproducible release artifacts with pinned `SOURCE_DATE_EPOCH=1580601600` and `hatchling==1.33.0`: the guarded workflow and CI rebuild the reviewed commit twice from clean `git archive` exports with different checkout mtimes and require identical wheel and sdist hashes (`scripts/verify_reproducible_build.py`).
-- Machine-checkable release evidence bound to the exact source commit: deterministic CycloneDX 1.6 SBOM generated from `pyproject.toml` and the `uv.lock` runtime closure (`scripts/generate_sbom.py`), an unsigned deterministic in-toto Statement v1 with SLSA provenance v1 predicate covering the wheel, sdist, and SBOM (`scripts/generate_provenance.py`), extended `release.json` manifest with repository, epoch, and artifact sizes/digests, and `SHA256SUMS` covering every bundle file.
-- Read-only, standard-library clean-consumer verifier for downloaded release bundles (`scripts/verify_release_bundle.py`); `docs/releasing.md` documents the reproducibility expectations, bundle contents, unsigned provenance limitations, verification commands, retention, and failure semantics.
-- Guarded manually dispatched release workflow (`.github/workflows/release.yml`) with exact-commit and normalized PEP 440 metadata validation (`scripts/validate_release.py`), checksummed rehearsal bundles verified with trusted tooling from the validated `main` commit (`scripts/prepare_release_bundle.py`), tag-scoped concurrency, and an explicit draft-only GitHub Release mode; permissions, required checks, and rollback behavior are documented in `docs/releasing.md`.
-- PyPI Trusted Publishing preparation (`docs/publishing.md`, `.github/workflows/publish-pypi.yml`, `scripts/check_publish_boundary.py`, and the `pypi-rehearsal` CI job): documented pending-publisher and OIDC mapping, a dedicated `pypi` environment and upload job isolated from build and rehearsal jobs, a network-free rehearsal that reaches the upload boundary with publishing disabled, and separate PyPI-versus-source rollback procedures. No PyPI project or upload exists and no long-lived upload token is stored or required.
 - Reserved immutable prerelease identity `v0.3.0rc1`; after approval, the annotated tag and prerelease GitHub Release must record the full approved client source SHA.
 - Exact ITAMbox `1.3.0` contract at `21ce9213fc4d6277c4d84c13ee1470ac9fc178c2`, including authoritative schema SHA-256 and pinned component-schema evidence.
 - Offline 1.3.0 mocks for status, auth check, OpenAPI discovery, asset list/detail, keyset/offset pagination, exact/capped counts, nullable license assignments, and custody-receipt reads.
