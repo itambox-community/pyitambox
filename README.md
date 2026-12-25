@@ -2,7 +2,7 @@
 
 `pyitambox` is a synchronous Python 3.12+ REST client for ITAMbox.
 
-This project is `0.3.0rc1`, private, and **not published on PyPI**. Its reserved immutable client release identity is `v0.3.0rc1`; after approval, the annotated tag and prerelease GitHub Release must record the full approved client source SHA. Until then, use a reviewed full commit SHA. It targets exactly ITAMbox `1.3.0` at API/OpenAPI source revision `21ce9213fc4d6277c4d84c13ee1470ac9fc178c2`. The client is intentionally dynamic: records follow the API response instead of shipping generated schema models. See [docs/compatibility.md](docs/compatibility.md) for the full support statement, including supported, conditional, and deferred surfaces.
+This project is `1.0.0rc1`, private, and **not published on PyPI**. Its reserved immutable client release identity is `v1.0.0rc1`; after approval, the annotated tag and prerelease GitHub Release must record the full approved client source SHA. Until then, use a reviewed full commit SHA. It targets exactly ITAMbox `1.3.0` at API/OpenAPI source revision `21ce9213fc4d6277c4d84c13ee1470ac9fc178c2`. The client is intentionally dynamic: records follow the API response instead of shipping generated schema models. See [docs/compatibility.md](docs/compatibility.md) for the full support statement, including supported, conditional, and deferred surfaces.
 
 ## Installation
 
@@ -12,7 +12,7 @@ The only supported installation path today is a reviewed commit from the private
 python -m pip install "git+ssh://git@github.com/itambox-community/pyitambox.git@<reviewed-commit>"
 ```
 
-Pin `<reviewed-commit>` to the full approved client source SHA, or to `v0.3.0rc1` after its annotated release records that SHA, not a branch name, so the installed client's contract pin matches a known state. Do not put an access token in a shell history, URL, README, issue, or source file. Use your normal private-Git credential and SSH-key controls.
+Pin `<reviewed-commit>` to the full approved client source SHA, or to `v1.0.0rc1` after its annotated release records that SHA, not a branch name, so the installed client's contract pin matches a known state. Do not put an access token in a shell history, URL, README, issue, or source file. Use your normal private-Git credential and SSH-key controls.
 
 ## Public factory and client construction
 
@@ -109,6 +109,6 @@ The layering selectively adapts the proven pynetbox architecture rather than cop
 - **No retries or automatic redirects**: the client makes exactly one attempt per request. It does not retry on timeouts, 5xx responses, or transient network failures, and it does not follow redirects to targets that have not been validated. Build retry or redirect policy at a higher boundary if your workflow needs one.
 - **Transport error mapping**: network/timeout failures before a response is received become `TransportError`, exposing only the HTTP method, a sanitized URL, the exception type name, and a generic reason — never exception internals that might carry header or credential material.
 
-## v0.3 non-goals
+## v1.0 non-goals
 
 This release does not publish to PyPI: the approval-gated Trusted Publishing workflow and its rehearsal are prepared, but no PyPI project exists and no upload has occurred. It also does not include GraphQL, SCIM, asynchronous transport, generated schema-model bulk, retries, plugin discovery, signature-provider configuration, automatic release publication, or live writes against a persistent demo environment. Release candidates are prepared only through the manually dispatched guarded workflow described in [docs/releasing.md](docs/releasing.md); publication and its rollback steps are described in [docs/publishing.md](docs/publishing.md). Runtime verification against a non-production system requires separate authorization and read-only credentials.
