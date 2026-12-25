@@ -116,6 +116,8 @@ def _build_bundle(
     wheel_dependencies: list[str] | None = None,
     sdist_member_mtime: int = SOURCE_DATE_EPOCH,
     sdist_gzip_mtime: int = SOURCE_DATE_EPOCH,
+    builder_id: str = BUILDER_ID,
+    mode: str = "rehearsal",
 ) -> Path:
     directory.mkdir(parents=True, exist_ok=True)
     dist = directory / "dist"
@@ -151,7 +153,7 @@ def _build_bundle(
         tag=TAG,
         source_sha=SOURCE_SHA,
         main_sha=MAIN_SHA,
-        builder_id=BUILDER_ID,
+        builder_id=builder_id,
     )
     provenance_module.write_provenance(statement, provenance_path)
 
@@ -165,7 +167,7 @@ def _build_bundle(
         "main_sha": MAIN_SHA,
         "repository": REPOSITORY,
         "source_date_epoch": SOURCE_DATE_EPOCH,
-        "mode": "rehearsal",
+        "mode": mode,
         "prerelease": _is_prerelease(VERSION),
         "artifact_name": f"pyitambox-release-{VERSION}-{SOURCE_SHA[:12]}",
         "release_notes": "### Added\n\n- Evidence test note.",

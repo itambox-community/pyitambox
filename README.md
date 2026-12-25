@@ -94,6 +94,7 @@ See the focused guides:
 - [Writes and ETags](docs/writes-and-etags.md)
 - [Security analysis and alert handling](docs/security.md)
 - [Guarded release preparation](docs/releasing.md) — reproducible builds, SBOM/provenance evidence, and clean-consumer bundle verification
+- [PyPI Trusted Publishing rehearsal and publication](docs/publishing.md)
 - [Documentation index](docs/index.md)
 
 ## Compatibility and provenance
@@ -110,4 +111,4 @@ The layering selectively adapts the proven pynetbox architecture rather than cop
 
 ## v0.3 non-goals
 
-This release does not include GraphQL, SCIM, asynchronous transport, generated schema-model bulk, retries, plugin discovery, signature-provider configuration, PyPI publication, automatic release publication, or live writes against a persistent demo environment. Release candidates are prepared only through the manually dispatched guarded workflow described in [docs/releasing.md](docs/releasing.md). Runtime verification against a non-production system requires separate authorization and read-only credentials.
+This release does not publish to PyPI: the approval-gated Trusted Publishing workflow and its rehearsal are prepared, but no PyPI project exists and no upload has occurred. It also does not include GraphQL, SCIM, asynchronous transport, generated schema-model bulk, retries, plugin discovery, signature-provider configuration, automatic release publication, or live writes against a persistent demo environment. Release candidates are prepared only through the manually dispatched guarded workflow described in [docs/releasing.md](docs/releasing.md); publication and its rollback steps are described in [docs/publishing.md](docs/publishing.md). Runtime verification against a non-production system requires separate authorization and read-only credentials.

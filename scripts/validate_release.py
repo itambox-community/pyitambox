@@ -15,7 +15,7 @@ from typing import Any
 
 from packaging.version import InvalidVersion, Version
 
-ALLOWED_MODES = ("rehearsal", "draft-release")
+ALLOWED_MODES = ("rehearsal", "draft-release", "pypi-publish")
 REPOSITORY_URL = "https://github.com/itambox-community/pyitambox"
 SOURCE_DATE_EPOCH = 1580601600
 SHA_PATTERN = re.compile(r"^[0-9a-f]{40}$")
@@ -248,7 +248,7 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--root", default=".", help="repository checkout root")
     parser.add_argument("--source-sha", required=True, help="full reviewed commit SHA")
     parser.add_argument("--tag", required=True, help="release tag in v<version> form")
-    parser.add_argument("--mode", required=True, help="rehearsal or draft-release")
+    parser.add_argument("--mode", required=True, help="rehearsal, draft-release, or pypi-publish")
     parser.add_argument("--main-ref", default="origin/main", help="reviewed main ref")
     parser.add_argument("--manifest", help="write the validated manifest JSON to this path")
     parser.add_argument("--github-output", help="append step outputs to this GitHub output file")

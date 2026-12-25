@@ -549,7 +549,7 @@ def verify_bundle(
     )
     assert isinstance(epoch, int)
     _require(
-        manifest.get("mode") in {"rehearsal", "draft-release"},
+        manifest.get("mode") in {"rehearsal", "draft-release", "pypi-publish"},
         "release manifest must record a valid mode",
     )
     _require(

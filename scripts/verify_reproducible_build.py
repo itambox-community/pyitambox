@@ -57,7 +57,7 @@ def export_source(source_root: Path, source_sha: str, destination: Path, mtime: 
     except (tarfile.TarError, OSError) as exc:
         raise ReproducibilityError(f"cannot extract exported source tree: {exc}") from exc
     for path in [destination, *destination.rglob("*")]:
-        os.utime(path, (mtime, mtime), follow_symlinks=False)
+        os.utime(path, (mtime, mtime))
 
 
 def build_distribution(
