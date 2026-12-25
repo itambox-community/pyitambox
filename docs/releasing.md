@@ -56,7 +56,13 @@ Before dispatching a release run, the exact `source_sha` must have all mandatory
 - `Secret scan`;
 - `CodeQL (python)` and `CodeQL (actions)`.
 
-Branch protection or rulesets on `main` are the enforcement layer for required status checks; the workflow itself cannot query that gate. The maintainer must verify those check runs on the exact commit SHA before dispatch. The workflow enforces the commit identity, metadata, and permission boundaries it can prove from the repository and Git history.
+Branch protection or repository rulesets on `main` are the enforcement layer for required status
+checks, but neither is configured as of 2026-12-25: this private repository is on the GitHub Free
+plan, and the branch-protection and rulesets APIs return HTTP 403. Because the workflow itself
+cannot query that gate, the maintainer must verify every required check run on the exact commit SHA
+before dispatch. Enabling branch protection or a ruleset on `main` that requires these checks is a
+precondition for making the repository public. The workflow enforces the commit identity, metadata,
+and permission boundaries it can prove from the repository and Git history.
 
 ## Workflow inputs and modes
 
@@ -105,7 +111,7 @@ Two workflow artifacts are produced, both retained for 7 days:
 - `release-manifest-<short_sha>`: `release.json`, the validated manifest (version, tag, source SHA, main SHA, mode, prerelease flag, notes).
 - `pyitambox-release-<version>-<short_sha>`: the complete seven-file bundle.
 
-Workflow and draft release assets follow the repository's 7-day retention policy for transient workflow output; no artifact is uploaded to any unrelated third-party service. The draft release asset set is the complete bundle so a consumer can verify it without repository write access.
+Workflow artifacts follow the repository's 7-day retention policy for transient workflow output; no artifact is uploaded to any unrelated third-party service. Release assets, including assets attached to a draft release, are not deleted after 7 days: they persist until the release, or the individual asset, is deleted. The draft release asset set is the complete bundle so a consumer can verify it without repository write access.
 
 ## SBOM and provenance
 

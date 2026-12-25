@@ -221,8 +221,11 @@ python3 scripts/check_publish_boundary.py \
 ## No long-lived upload credentials
 
 - No PyPI API token, `twine` password, or `UV_PUBLISH_TOKEN` is created, stored, or referenced.
-- GitHub Actions secrets and environments contain no upload credentials (`total_count: 0` as of
-  2026-12-25); the `pypi` environment is configured with protected reviewers and no secrets.
+- GitHub Actions has no environments and no Actions secrets (`total_count: 0` for both as of
+  2026-12-25).
+  The `pypi` environment is not created yet; as described above, a repository administrator must
+  create it before the first upload with at least one required reviewer and a `main`-only deployment
+  branch rule. It uses no environment secrets.
 - The only credential is the short-lived GitHub OIDC token minted inside the `publish` job through
   `id-token: write` and exchanged by PyPI for a project-scoped upload token valid for at most 15
   minutes.
