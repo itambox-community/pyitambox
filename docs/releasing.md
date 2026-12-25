@@ -125,13 +125,12 @@ Provenance limitations are explicit: this repository is a private GitHub Free re
 
 `scripts/verify_release_bundle.py` is a read-only, standard-library-only Python 3.12+ verifier. A consumer needs read access to the bundle and the script, but no repository write access, GitHub token, credentials, network calls, or installed project dependencies. Download the script from the repository (for example `https://raw.githubusercontent.com/itambox-community/pyitambox/main/scripts/verify_release_bundle.py`) or use an existing checkout.
 
-Download all seven files from the workflow artifact or draft release assets into one flat directory, then run:
+Download all seven bundle files from the workflow artifact or draft release assets into one flat directory (for example `bundle/`), and keep `verify_release_bundle.py` outside that directory so the bundle contains only the expected seven files. From the parent directory:
 
 ```bash
-cd <bundle>
-sha256sum -c SHA256SUMS
+(cd bundle && sha256sum -c SHA256SUMS)
 python3 verify_release_bundle.py \
-  --bundle . \
+  --bundle bundle \
   --expected-source-sha <reviewed_source_sha> \
   --expected-tag v<version> \
   --expected-version <version> \
