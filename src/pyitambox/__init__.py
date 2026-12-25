@@ -31,7 +31,7 @@ from .exceptions import (
     ValidationError,
 )
 
-__version__ = "0.3.0rc2"
+__version__ = "1.0.0rc2"
 
 
 __all__ = [

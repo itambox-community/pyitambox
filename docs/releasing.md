@@ -9,7 +9,7 @@ Every release run is bound to one commit, one version, and one tag:
 | Field | Authority | Rule |
 |---|---|---|
 | Version | `pyproject.toml` `[project].version` at the exact source commit | Must be a normalized PEP 440 version (parsed with `packaging`, rejecting invalid or non-canonical forms), and `src/pyitambox/__init__.py` `__version__` must match it. `CHANGELOG.md` must have a section for it. |
-| Tag | Derived from the version | Must equal `v<version>` exactly, for example `v0.3.0rc2`. |
+| Tag | Derived from the version | Must equal `v<version>` exactly, for example `v1.0.0rc2`. |
 | Source | `source_sha` workflow input | Must be the full 40-character lowercase hexadecimal commit SHA. Branch names, tags, abbreviations, and shallow references are rejected. |
 | Review | `main` history at validation time | The source commit must exist as a commit object and be an ancestor of `main`. A commit that exists only on an unmerged branch is rejected. |
 | Changelog | `CHANGELOG.md` at the exact source commit | Must contain exactly one non-empty section headed `## [<version>] - YYYY-MM-DD` or `## [<version>] - Unreleased`. The section body becomes the draft release notes. |
