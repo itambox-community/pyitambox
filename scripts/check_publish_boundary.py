@@ -303,7 +303,7 @@ def check_publish_boundary(
     _verify_environment(os.environ if environ is None else environ)
     manifest = _read_manifest(manifest_path, mode)
     distributions = _verify_bundle(bundle_dir, manifest)
-    trusted_publisher = _verify_workflow(workflow_path)
+    publisher_mapping = _verify_workflow(workflow_path)
     publishing_enabled = mode == "pypi-publish"
     return {
         "status": "upload-boundary-reached",
@@ -315,7 +315,7 @@ def check_publish_boundary(
         "tag": manifest["tag"],
         "source_sha": manifest["source_sha"],
         "prerelease": manifest["prerelease"],
-        "trusted_publisher": trusted_publisher,
+        "publisher_mapping": publisher_mapping,
         "distributions": distributions,
         "checks": {
             "distribution_metadata": "passed",
@@ -375,7 +375,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"pypi publish boundary check failed: {exc}", file=sys.stderr)
         return 1
 
-    publisher = report["trusted_publisher"]
+    publisher = report["publisher_mapping"]
     print(
         f"pypi publish boundary check passed: {report['project']} {report['version']} "
         f"({report['tag']}) from {report['source_sha']}"

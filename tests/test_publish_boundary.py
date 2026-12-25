@@ -129,7 +129,7 @@ def test_rehearsal_reaches_upload_boundary_with_publishing_disabled(tmp_path: Pa
     assert report["version"] == VERSION
     assert report["tag"] == f"v{VERSION}"
     assert report["prerelease"] is True
-    assert report["trusted_publisher"] == {
+    assert report["publisher_mapping"] == {
         "publisher": "github-actions-oidc",
         "pypi_project": "pyitambox",
         "github_owner": "itambox-community",
