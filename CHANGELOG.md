@@ -7,6 +7,7 @@ All notable changes to pyitambox are documented here.
 ### Added
 
 - Guarded manually dispatched release workflow (`.github/workflows/release.yml`) with exact-commit and normalized PEP 440 metadata validation (`scripts/validate_release.py`), checksummed rehearsal bundles verified with trusted tooling from the validated `main` commit (`scripts/prepare_release_bundle.py`), tag-scoped concurrency, and an explicit draft-only GitHub Release mode; permissions, required checks, and rollback behavior are documented in `docs/releasing.md`.
+- PyPI Trusted Publishing preparation (`docs/publishing.md`, `.github/workflows/publish-pypi.yml`, `scripts/check_publish_boundary.py`, and the `pypi-rehearsal` CI job): documented pending-publisher and OIDC mapping, a dedicated `pypi` environment and upload job isolated from build and rehearsal jobs, a network-free rehearsal that reaches the upload boundary with publishing disabled, and separate PyPI-versus-source rollback procedures. No PyPI project or upload exists and no long-lived upload token is stored or required.
 - Reserved immutable prerelease identity `v0.3.0rc1`; after approval, the annotated tag and prerelease GitHub Release must record the full approved client source SHA.
 - Exact ITAMbox `1.3.0` contract at `21ce9213fc4d6277c4d84c13ee1470ac9fc178c2`, including authoritative schema SHA-256 and pinned component-schema evidence.
 - Offline 1.3.0 mocks for status, auth check, OpenAPI discovery, asset list/detail, keyset/offset pagination, exact/capped counts, nullable license assignments, and custody-receipt reads.

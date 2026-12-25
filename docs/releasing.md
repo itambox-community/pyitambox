@@ -1,6 +1,6 @@
 # Guarded release preparation
 
-`.github/workflows/release.yml` prepares a pyitambox release candidate only when a maintainer manually dispatches it from `main` with an exact reviewed commit. It never runs on a branch push, never creates or pushes a tag, never publishes a GitHub Release on its own, and never uploads to PyPI. This implements the release workflow design in issue #10.
+`.github/workflows/release.yml` prepares a pyitambox release candidate only when a maintainer manually dispatches it from `main` with an exact reviewed commit. It never runs on a branch push, never creates or pushes a tag, never publishes a GitHub Release on its own, and never uploads to PyPI. This implements the release workflow design in issue #10. PyPI publication is isolated in `.github/workflows/publish-pypi.yml` and documented in [Publishing](publishing.md).
 
 ## Metadata authority
 
@@ -25,6 +25,7 @@ Before dispatching a release run, the exact `source_sha` must have all mandatory
 - `Quality and branch coverage` (Ruff format, Ruff lint, strict mypy, branch coverage at least 95%);
 - `Windows development smoke (Python 3.12)`;
 - `Build, validate, and clean-install the wheel`;
+- `PyPI Trusted Publishing rehearsal`;
 - `Dependency vulnerability scan`;
 - `Secret scan`;
 - `CodeQL (python)` and `CodeQL (actions)`.
@@ -71,9 +72,9 @@ The workflow uses least-privilege permissions and no stored secrets:
 - Top-level permission: `contents: read`.
 - `validate` and `build` jobs: `contents: read` only, with `persist-credentials: false` on every checkout (including the `tooling/` checkout of `main`). They have no `packages`, `id-token`, `attestations`, or `security-events` permission and cannot write repository or release state.
 - `draft-release` job: `contents: write`, granted only to that job, only in `draft-release` mode, and only after `validate` and `build` succeed. It authenticates with the short-lived GitHub token (`${{ github.token }}`) and never prints it.
-- No repository secret, PyPI trusted-publishing identity, or long-lived credential is configured or referenced.
+- No repository secret, PyPI trusted-publishing identity, or long-lived credential is configured or referenced by this workflow.
 
-The workflow never invokes `uv publish`, `twine upload`, `git push`, or `git tag`, and no step creates a published GitHub Release.
+The workflow never invokes `uv publish`, `twine upload`, `git push`, or `git tag`, and no step creates a published GitHub Release. PyPI publication is isolated in `.github/workflows/publish-pypi.yml`; its trusted publisher mapping, rehearsal boundary, and rollback semantics are documented in [Publishing](publishing.md).
 
 ## Failure and rollback semantics
 
@@ -84,7 +85,7 @@ The workflow fails closed: any validation mismatch, command failure, missing art
 - **Concurrent dispatches**: the tag-scoped `concurrency` group queues a second run for the same tag instead of cancelling it. Once a draft exists, that queued run fails closed at the existing-release check and changes nothing.
 - **`draft-release` failure before creation**: the existing-release check fails closed on API errors, so the draft step does not run. Nothing external changed.
 - **Partial draft release**: the `draft-release` job is the only step that changes external state. If draft creation or asset upload fails after a draft was created, delete that draft in the GitHub UI or with `gh release delete <tag> --yes` after confirming it is still a draft, then rerun `draft-release` with the same validated inputs. The workflow never pushes a tag, so no tag cleanup is required; an existing validated annotated tag is left untouched.
-- **After publication**: publishing a draft creates the tag and release outside this workflow. Published tags and releases are immutable; do not delete or retag them to correct a problem. Prepare a new version with a new tag instead. Because this workflow does not publish to PyPI, there is no PyPI artifact to yank or roll back.
+- **After publication**: publishing a draft creates the tag and release outside this workflow. Published tags and releases are immutable; do not delete or retag them to correct a problem. Prepare a new version with a new tag instead. Because this workflow does not publish to PyPI, there is no PyPI artifact to yank or roll back; PyPI release rollback is documented separately in [Publishing](publishing.md).
 
 Workflow artifacts are disposable and expire automatically; delete them manually if a rehearsal bundle should not remain until expiry. No rollback action ever rewrites the reviewed source history.
 
@@ -94,4 +95,4 @@ Workflow artifacts are disposable and expire automatically; delete them manually
 2. Ensure `pyproject.toml` has the intended normalized version and `CHANGELOG.md` has the matching non-empty section.
 3. Dispatch `Guarded release` from `main` with `mode: rehearsal`; download the bundle, inspect `release-notes.md`, and verify `SHA256SUMS`.
 4. Dispatch again with `mode: draft-release` only when the maintainer approval for creating a draft is recorded.
-5. Review the draft release in GitHub; publish it, create/push tags, or publish distributions to PyPI only as a separate approved action outside this workflow.
+5. Review the draft release in GitHub; publish it, create/push tags, or publish distributions to PyPI only through the separate approval-gated Trusted Publishing workflow described in [Publishing](publishing.md).

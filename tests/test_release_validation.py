@@ -126,6 +126,22 @@ def test_release_validation_marks_stable_versions_and_accepts_unreleased_heading
     assert manifest["release_notes"] == "### Added\n\n- Stable work."
 
 
+def test_release_validation_accepts_pypi_publish_mode(tmp_path: Path) -> None:
+    validation = _load_validation()
+    repo, sha = _init_repo(tmp_path)
+
+    manifest = validation.validate_release(
+        repo,
+        source_sha=sha,
+        tag="v1.0.0rc1",
+        mode="pypi-publish",
+        main_ref="main",
+    )
+
+    assert manifest["mode"] == "pypi-publish"
+    assert manifest["source_sha"] == sha
+
+
 def test_release_validation_cli_writes_manifest_and_github_output(
     tmp_path: Path, capsys: Any
 ) -> None:
