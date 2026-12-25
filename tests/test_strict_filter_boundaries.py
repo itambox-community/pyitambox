@@ -6,7 +6,7 @@ import responses
 def test_strict_filters_use_the_final_api_root_after_an_api_subpath() -> None:
     from pyitambox import api
 
-    client = api("https://itam.example.test/api/prefix", strict_filters=True)
+    client = api("https://itambox.example.com/api/prefix", strict_filters=True)
     client._openapi_cache = {
         "paths": {
             "/api/assets/assets/": {
@@ -19,7 +19,7 @@ def test_strict_filters_use_the_final_api_root_after_an_api_subpath() -> None:
             }
         }
     }
-    request_url = "https://itam.example.test/api/prefix/api/assets/assets/"
+    request_url = "https://itambox.example.com/api/prefix/api/assets/assets/"
     with responses.RequestsMock() as mocked:
         mocked.add(
             responses.GET,

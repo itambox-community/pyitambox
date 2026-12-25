@@ -15,4 +15,4 @@ def test_readme_public_smoke_snippet_runs_without_network() -> None:
     exec(compile(match.group(1), str(README), "exec"), namespace)
 
     client = namespace["client"]
-    assert client.base_url == "https://itam.example.test/api/"
+    assert client.base_url == "https://itambox.example.com/api/"

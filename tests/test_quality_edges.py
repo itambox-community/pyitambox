@@ -9,7 +9,7 @@ import responses
 def test_api_and_app_validation_edges_are_explicit() -> None:
     from pyitambox import api
 
-    client = api("https://itam.example.test")
+    client = api("https://itambox.example.com")
     assert client._headers() == {"Accept": "application/json"}
     assert repr(client.assets) == "App('assets')"
 
@@ -20,7 +20,7 @@ def test_api_and_app_validation_edges_are_explicit() -> None:
     with pytest.raises(ValueError, match="url"):
         api("")
     with pytest.raises(ValueError, match="scheme"):
-        api("itam.example.test")
+        api("itambox.example.com")
 
 
 def test_non_json_http_error_is_mapped_without_response_json() -> None:
@@ -28,10 +28,10 @@ def test_non_json_http_error_is_mapped_without_response_json() -> None:
     from pyitambox.core.query import Request
     from pyitambox.exceptions import ValidationError
 
-    url = "https://itam.example.test/api/assets/assets/"
+    url = "https://itambox.example.com/api/assets/assets/"
     with responses.RequestsMock() as mocked:
         mocked.add(responses.PATCH, url, body="invalid", status=400)
-        client = api("https://itam.example.test", token="opaque-token")
+        client = api("https://itambox.example.com", token="opaque-token")
 
         with pytest.raises(ValidationError) as raised:
             Request(client, url).patch({"name": "Desk"})
@@ -50,10 +50,10 @@ def test_request_helpers_cover_non_mapping_tuple_files_and_action_verb_validatio
     assert clean == {}
     assert files == {"upload": ("photo.txt", upload)}
 
-    url = "https://itam.example.test/api/assets/assets/7/ping/"
+    url = "https://itambox.example.com/api/assets/assets/7/ping/"
     with responses.RequestsMock() as mocked:
         mocked.add(responses.GET, url, json={"ok": True}, status=200)
-        client = api("https://itam.example.test")
+        client = api("https://itambox.example.com")
         response = Request(client, url).send("GET")
         with pytest.raises(ValueError, match="Unsupported action"):
             Request(client, url).send("TRACE")
@@ -66,7 +66,7 @@ def test_request_helpers_cover_non_mapping_tuple_files_and_action_verb_validatio
 def test_openapi_parameter_resolution_reports_invalid_references() -> None:
     from pyitambox import api
 
-    endpoint = api("https://itam.example.test").assets.assets
+    endpoint = api("https://itambox.example.com").assets.assets
     with pytest.raises(ValueError, match="must be mappings"):
         endpoint._resolve_parameter([], {})
     with pytest.raises(ValueError, match="Only local"):
@@ -81,10 +81,10 @@ def test_openapi_parameter_resolution_reports_invalid_references() -> None:
 def test_strict_filter_requires_an_exact_collection_get_operation() -> None:
     from pyitambox import api
 
-    schema_url = "https://itam.example.test/api/schema/openapi.json"
+    schema_url = "https://itambox.example.com/api/schema/openapi.json"
     with responses.RequestsMock() as mocked:
         mocked.add(responses.GET, schema_url, json={"paths": {}}, status=200)
-        client = api("https://itam.example.test", strict_filters=True)
+        client = api("https://itambox.example.com", strict_filters=True)
 
         with pytest.raises(ValueError, match="collection GET"):
             client.assets.assets.filter(status="active")
@@ -97,16 +97,16 @@ def test_get_reraises_non_404_and_returns_none_for_non_mapping_success() -> None
     from pyitambox import api
     from pyitambox.exceptions import RequestError
 
-    detail_url = "https://itam.example.test/api/assets/assets/7/"
+    detail_url = "https://itambox.example.com/api/assets/assets/7/"
     with responses.RequestsMock() as mocked:
         mocked.add(responses.GET, detail_url, json={"detail": "broken"}, status=500)
-        client = api("https://itam.example.test")
+        client = api("https://itambox.example.com")
         with pytest.raises(RequestError):
             client.assets.assets.get(7)
 
     with responses.RequestsMock() as mocked:
         mocked.add(responses.GET, detail_url, json=[{"id": 7}], status=200)
-        client = api("https://itam.example.test")
+        client = api("https://itambox.example.com")
         assert client.assets.assets.get(7) is None
         assert len(mocked.calls) == 1
 
@@ -115,7 +115,7 @@ def test_filter_and_count_reject_multiple_freeform_arguments() -> None:
     from pyitambox import api
     from pyitambox.exceptions import ParameterValidationError
 
-    endpoint = api("https://itam.example.test").assets.assets
+    endpoint = api("https://itambox.example.com").assets.assets
     with pytest.raises(ParameterValidationError, match="at most one"):
         endpoint.filter("one", "two")
     with pytest.raises(ParameterValidationError, match="at most one"):
@@ -127,12 +127,12 @@ def test_filter_and_count_reject_multiple_freeform_arguments() -> None:
 def test_count_supports_list_empty_mapping_and_freeform_query_shapes() -> None:
     from pyitambox import api
 
-    url = "https://itam.example.test/api/assets/assets/"
+    url = "https://itambox.example.com/api/assets/assets/"
     with responses.RequestsMock() as mocked:
         mocked.add(responses.GET, url, json=[{"id": 1}, {"id": 2}], status=200)
         mocked.add(responses.GET, url, json={}, status=200)
         mocked.add(responses.GET, url, json="not-a-count", status=200)
-        client = api("https://itam.example.test")
+        client = api("https://itambox.example.com")
 
         list_count = client.assets.assets.count("laptop")
         empty_count = client.assets.assets.count()
@@ -148,10 +148,10 @@ def test_count_supports_list_empty_mapping_and_freeform_query_shapes() -> None:
 def test_choices_rejects_unknown_options_shape() -> None:
     from pyitambox import api
 
-    url = "https://itam.example.test/api/assets/assets/"
+    url = "https://itambox.example.com/api/assets/assets/"
     with responses.RequestsMock() as mocked:
         mocked.add(responses.OPTIONS, url, json={"actions": {}}, status=200)
-        client = api("https://itam.example.test")
+        client = api("https://itambox.example.com")
 
         with pytest.raises(ValueError, match="Unexpected OPTIONS"):
             client.assets.assets.choices()
@@ -164,8 +164,8 @@ def test_create_and_bulk_update_cover_wrapped_and_conflicting_payloads() -> None
     from pyitambox import api
     from pyitambox.exceptions import ParameterValidationError
 
-    url = "https://itam.example.test/api/assets/assets/"
-    endpoint = api("https://itam.example.test").assets.assets
+    url = "https://itambox.example.com/api/assets/assets/"
+    endpoint = api("https://itambox.example.com").assets.assets
     with pytest.raises(ParameterValidationError, match="either"):
         endpoint.create({"name": "Desk"}, name="Chair")
     with pytest.raises(ParameterValidationError, match="non-empty"):
@@ -198,7 +198,7 @@ def test_create_and_bulk_update_cover_wrapped_and_conflicting_payloads() -> None
             json={"id": 1, "name": "Desk 2"},
             status=200,
         )
-        client = api("https://itam.example.test")
+        client = api("https://itambox.example.com")
         created = client.assets.assets.create(name="Desk")
         updated = client.assets.assets.update([{"id": 1, "etag": 'W/"v1"', "name": "Desk 2"}])
 
@@ -210,7 +210,7 @@ def test_bulk_delete_validates_and_accepts_mapping_items() -> None:
     from pyitambox import api
     from pyitambox.exceptions import ParameterValidationError
 
-    endpoint = api("https://itam.example.test").assets.assets
+    endpoint = api("https://itambox.example.com").assets.assets
     with pytest.raises(ParameterValidationError, match="non-empty"):
         endpoint.delete([])
     with pytest.raises(ParameterValidationError, match="ID"):
@@ -218,7 +218,7 @@ def test_bulk_delete_validates_and_accepts_mapping_items() -> None:
     with responses.RequestsMock() as mocked:
         mocked.add(
             responses.GET,
-            "https://itam.example.test/api/assets/assets/1/",
+            "https://itambox.example.com/api/assets/assets/1/",
             json={"id": 1, "name": "Desk"},
             status=200,
         )
@@ -228,7 +228,7 @@ def test_bulk_delete_validates_and_accepts_mapping_items() -> None:
 
     assert methods == ["GET"]
 
-    url = "https://itam.example.test/api/assets/assets/"
+    url = "https://itambox.example.com/api/assets/assets/"
     with responses.RequestsMock() as mocked:
         mocked.add(responses.DELETE, url, json={}, status=200)
         result = endpoint.delete([{"id": 1, "etag": 'W/"v1"'}])
@@ -241,10 +241,10 @@ def test_bulk_delete_validates_and_accepts_mapping_items() -> None:
 def test_record_set_handles_list_and_scalar_collection_payloads() -> None:
     from pyitambox import api
 
-    url = "https://itam.example.test/api/assets/assets/"
+    url = "https://itambox.example.com/api/assets/assets/"
     with responses.RequestsMock() as mocked:
         mocked.add(responses.GET, url, json=[{"id": 1, "name": "Desk"}], status=200)
-        client = api("https://itam.example.test")
+        client = api("https://itambox.example.com")
         record_set = client.assets.assets.all()
         assert record_set.__length_hint__() == 0
         records = list(record_set)
@@ -252,7 +252,7 @@ def test_record_set_handles_list_and_scalar_collection_payloads() -> None:
 
     with responses.RequestsMock() as mocked:
         mocked.add(responses.GET, url, json="plain", status=200)
-        client = api("https://itam.example.test")
+        client = api("https://itambox.example.com")
         scalar_set = client.assets.assets.all()
         scalar_records = list(scalar_set)
         scalar_length = len(scalar_set)
@@ -269,7 +269,7 @@ def test_action_save_and_delete_validation_edges() -> None:
     from pyitambox import api
     from pyitambox.exceptions import ParameterValidationError, PreconditionRequiredError
 
-    endpoint = api("https://itam.example.test").assets.assets
+    endpoint = api("https://itambox.example.com").assets.assets
     no_id = endpoint.return_obj({"name": "No ID"})
     no_id.name = "Changed"
     with pytest.raises(ParameterValidationError, match="record ID"):
@@ -288,7 +288,7 @@ def test_action_save_and_delete_validation_edges() -> None:
         with pytest.raises(ParameterValidationError):
             record.action(**kwargs)
 
-    detail_url = "https://itam.example.test/api/assets/assets/7/"
+    detail_url = "https://itambox.example.com/api/assets/assets/7/"
     with responses.RequestsMock() as mocked:
         mocked.add(responses.GET, detail_url, json=[], status=200)
         record.name = "Updated"
@@ -303,17 +303,17 @@ def test_save_accepts_empty_response_and_delete_requires_list_origin_etag() -> N
     from pyitambox import api
     from pyitambox.exceptions import PreconditionRequiredError
 
-    detail_url = "https://itam.example.test/api/assets/assets/7/"
+    detail_url = "https://itambox.example.com/api/assets/assets/7/"
     with responses.RequestsMock() as mocked:
         mocked.add(responses.PATCH, detail_url, status=204)
-        client = api("https://itam.example.test")
+        client = api("https://itambox.example.com")
         record = client.assets.assets.return_obj({"id": 7, "name": "Desk"}, etag='W/"v1"')
         record.name = "Updated"
         assert record.save() is record
 
     with responses.RequestsMock() as mocked:
         mocked.add(responses.GET, detail_url, json={"id": 7, "name": "Desk"}, status=200)
-        client = api("https://itam.example.test")
+        client = api("https://itambox.example.com")
         record = client.assets.assets.return_obj({"id": 7, "name": "Desk"})
         with pytest.raises(PreconditionRequiredError, match="ETag"):
             record.delete()
@@ -325,10 +325,10 @@ def test_save_accepts_empty_response_and_delete_requires_list_origin_etag() -> N
 def test_record_fallback_repr_and_keyword_action_wrapper() -> None:
     from pyitambox import api
 
-    url = "https://itam.example.test/api/assets/assets/7/checkin/"
+    url = "https://itambox.example.com/api/assets/assets/7/checkin/"
     with responses.RequestsMock() as mocked:
         mocked.add(responses.POST, url, json={"status": "ok"}, status=200)
-        client = api("https://itam.example.test")
+        client = api("https://itambox.example.com")
         record = client.assets.assets.return_obj({"id": 7, "name": "Desk"})
         result = record.checkin(notes="done")
         call_count = len(mocked.calls)
@@ -352,7 +352,7 @@ def test_redaction_covers_nested_sequences_and_explicit_messages() -> None:
 
     error = RequestError(
         method="GET",
-        url="https://itam.example.test/?token=secret",
+        url="https://itambox.example.com/?token=secret",
         status_code=400,
         message="custom secret",
         secrets=("secret",),

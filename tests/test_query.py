@@ -12,7 +12,7 @@ def test_request_returns_json_and_response_metadata() -> None:
     from pyitambox import api
     from pyitambox.core.query import Request
 
-    url = "https://itam.example.test/api/assets/assets/"
+    url = "https://itambox.example.com/api/assets/assets/"
     with responses.RequestsMock() as mocked:
         mocked.add(
             responses.GET,
@@ -21,7 +21,7 @@ def test_request_returns_json_and_response_metadata() -> None:
             headers={"ETag": '"asset-v7"'},
             status=200,
         )
-        client = api("https://itam.example.test", token="opaque-token")
+        client = api("https://itambox.example.com", token="opaque-token")
 
         response = Request(client, url).get()
 
@@ -35,14 +35,14 @@ def test_request_supports_json_verbs_options_and_no_content() -> None:
     from pyitambox import api
     from pyitambox.core.query import Request
 
-    base = "https://itam.example.test/api/assets/assets/"
+    base = "https://itambox.example.com/api/assets/assets/"
     with responses.RequestsMock() as mocked:
         mocked.add(responses.POST, base, json={"id": 1}, status=201)
         mocked.add(responses.PUT, base, json={"id": 1, "name": "Desk"}, status=200)
         mocked.add(responses.PATCH, base, json={"id": 1, "name": "Table"}, status=200)
         mocked.add(responses.DELETE, base, status=204)
         mocked.add(responses.OPTIONS, base, json={"actions": {}}, status=200)
-        client = api("https://itam.example.test", token="opaque-token")
+        client = api("https://itambox.example.com", token="opaque-token")
         request = Request(client, base)
 
         created = request.post({"name": "Desk"})
@@ -65,12 +65,12 @@ def test_request_extracts_file_like_values_for_multipart_uploads() -> None:
     from pyitambox import api
     from pyitambox.core.query import Request
 
-    url = "https://itam.example.test/api/extras/attachments/"
+    url = "https://itambox.example.com/api/extras/attachments/"
     upload = io.BytesIO(b"hello")
     upload.name = "photo.txt"  # type: ignore[attr-defined]
     with responses.RequestsMock() as mocked:
         mocked.add(responses.POST, url, json={"id": 3}, status=201)
-        client = api("https://itam.example.test", token="opaque-token")
+        client = api("https://itambox.example.com", token="opaque-token")
 
         result = Request(client, url).post({"title": "Photo", "file": upload})
         request = mocked.calls[0].request
@@ -86,10 +86,10 @@ def test_non_json_success_response_raises_safe_content_error() -> None:
     from pyitambox.core.query import Request
     from pyitambox.exceptions import ContentError
 
-    url = "https://itam.example.test/api/assets/assets/"
+    url = "https://itambox.example.com/api/assets/assets/"
     with responses.RequestsMock() as mocked:
         mocked.add(responses.GET, url, body="<html>not an api</html>", status=200)
-        client = api("https://itam.example.test", token="opaque-token")
+        client = api("https://itambox.example.com", token="opaque-token")
 
         with pytest.raises(ContentError) as raised:
             Request(client, url).get()
@@ -116,7 +116,7 @@ def test_http_errors_are_mapped_and_redacted(status: int, exception: str) -> Non
     from pyitambox import api
     from pyitambox.core.query import Request
 
-    url = "https://itam.example.test/api/assets/assets/"
+    url = "https://itambox.example.com/api/assets/assets/"
     expected_type = getattr(exception_module, exception)
     with responses.RequestsMock() as mocked:
         headers = {"ETag": '"current-v8"'} if status == 412 else {}
@@ -127,7 +127,7 @@ def test_http_errors_are_mapped_and_redacted(status: int, exception: str) -> Non
             headers=headers,
             status=status,
         )
-        client = api("https://itam.example.test", token="opaque-token")
+        client = api("https://itambox.example.com", token="opaque-token")
 
         with pytest.raises(expected_type) as raised:
             Request(client, url).patch({"name": "new"})
@@ -154,14 +154,14 @@ def test_transport_failures_are_safe_and_explicit_timeout_is_forwarded() -> None
 
     session = Session()
     client = api(
-        "https://itam.example.test",
+        "https://itambox.example.com",
         token="opaque-token",
         session=session,  # type: ignore[arg-type]
         timeout=30,
     )
 
     with pytest.raises(TransportError) as raised:
-        Request(client, "https://itam.example.test/api/assets/assets/").get(timeout=2)
+        Request(client, "https://itambox.example.com/api/assets/assets/").get(timeout=2)
 
     assert session.timeout == 2
     assert "opaque-token" not in str(raised.value)

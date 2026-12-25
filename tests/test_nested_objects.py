@@ -7,14 +7,14 @@ import responses
 def test_nested_resources_are_read_only_and_arbitrary_mappings_track_changes() -> None:
     from pyitambox import api
 
-    client = api("https://itam.example.test")
+    client = api("https://itambox.example.com")
     parent = client.assets.assets.return_obj(
         {
             "id": 1,
             "owner": {
                 "id": 2,
                 "name": "Nested",
-                "url": "https://itam.example.test/api/users/users/2/",
+                "url": "https://itambox.example.com/api/users/users/2/",
             },
             "config": {"id": 4, "name": "embedded", "extra": True},
             "items": [{"id": 5, "name": "raw", "extra": {"enabled": False}}],
@@ -32,7 +32,7 @@ def test_nested_resources_are_read_only_and_arbitrary_mappings_track_changes() -
     assert parent.updates()["owner"] == {
         "id": 2,
         "name": "Changed",
-        "url": "https://itam.example.test/api/users/users/2/",
+        "url": "https://itambox.example.com/api/users/users/2/",
     }
     assert parent.updates()["config"] == {"id": 4, "name": "embedded", "extra": False}
     assert parent.updates()["items"] == [{"id": 5, "name": "raw", "extra": {"enabled": True}}]

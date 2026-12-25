@@ -7,7 +7,7 @@ Queries are lazy: building `.all()` or `.filter()` does not contact the server. 
 Keyset pagination is the default:
 
 ```python
-client = api("https://itam.example.test", token="opaque-token", pagination="keyset")
+client = api("https://itambox.example.com", token="opaque-token", pagination="keyset")
 for asset in client.assets.assets.filter(status="active"):
     print(asset.id)
 ```
@@ -21,7 +21,7 @@ A `RecordSet` is single-pass and buffers records as it iterates. It can be conve
 Select offset mode when a caller needs an explicit one-page offset request:
 
 ```python
-client = api("https://itam.example.test", token="opaque-token", pagination="offset")
+client = api("https://itambox.example.com", token="opaque-token", pagination="offset")
 page = client.assets.assets.all(offset=100, limit=50)
 assets = list(page)
 ```

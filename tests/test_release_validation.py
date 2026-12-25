@@ -29,7 +29,7 @@ def _git(repo: Path, *args: str) -> str:
             "-c",
             "user.name=Release Test",
             "-c",
-            "user.email=release@example.test",
+            "user.email=release@example.com",
             "-c",
             "commit.gpgsign=false",
             *args,

@@ -71,14 +71,14 @@ def test_transport_error_omits_prepared_request_and_header_material() -> None:
     class RaisingSession:
         def get(self, url: str, **kwargs: object) -> object:
             raise requests.RequestException(
-                "PreparedRequest(method='GET', url='https://itam.example.test/api/status/', "
+                "PreparedRequest(method='GET', url='https://itambox.example.com/api/status/', "
                 "headers={'Authorization': 'Token super-secret', "
                 "'Cookie': 'session=secret-cookie'})"
             )
 
     with pytest.raises(TransportError) as error:
         api(
-            "https://itam.example.test",
+            "https://itambox.example.com",
             token="super-secret",
             session=RaisingSession(),  # type: ignore[arg-type]
         ).status()
@@ -89,7 +89,7 @@ def test_transport_error_omits_prepared_request_and_header_material() -> None:
     assert "Cookie" not in text
     assert "PreparedRequest" not in text
     assert "headers=" not in text
-    assert "GET https://itam.example.test/api/status/" in text
+    assert "GET https://itambox.example.com/api/status/" in text
 
 
 def test_transport_error_severs_raw_exception_chain_and_request() -> None:
@@ -116,7 +116,7 @@ def test_transport_error_severs_raw_exception_chain_and_request() -> None:
 
     with pytest.raises(TransportError) as captured:
         api(
-            "https://itam.example.test",
+            "https://itambox.example.com",
             token=secret,
             session=RaisingSession(),  # type: ignore[arg-type]
         ).status()
@@ -145,7 +145,7 @@ def test_public_errors_redact_userinfo_around_ignored_authority_controls(
         sanitize_url,
     )
 
-    url = f"{scheme}:/{control}/user:password@itam.example.test/api/"
+    url = f"{scheme}:/{control}/user:password@itambox.example.com/api/"
     errors = [
         RequestError(method="GET", url=url, status_code=400),
         TransportError(method="GET", url=url, reason="timeout"),
@@ -173,7 +173,7 @@ def test_http_error_severs_raw_response_from_library_traceback_frames() -> None:
     secret = "http-error-response-secret"
     response = requests.Response()
     response.status_code = 500
-    response.url = "https://itam.example.test/api/status/"
+    response.url = "https://itambox.example.com/api/status/"
     response.reason = "Server Error"
     response.headers["Content-Type"] = "text/html"
     response._content = f"<html>{secret}</html>".encode()
@@ -184,7 +184,7 @@ def test_http_error_severs_raw_response_from_library_traceback_frames() -> None:
             return response
 
     client = api(
-        "https://itam.example.test",
+        "https://itambox.example.com",
         token=secret,
         session=ErrorSession(),  # type: ignore[arg-type]
     )
@@ -222,7 +222,7 @@ def test_unexpected_response_parser_error_severs_raw_response_and_request() -> N
     secret = "parser-error-traceback-secret"
     response = requests.Response()
     response.status_code = 500
-    response.url = "https://itam.example.test/api/status/"
+    response.url = "https://itambox.example.com/api/status/"
     response.headers["Content-Type"] = "application/json"
     response._content = b"[" * 10000
     response.request = requests.Request(
@@ -238,7 +238,7 @@ def test_unexpected_response_parser_error_severs_raw_response_and_request() -> N
             return response
 
     client = api(
-        "https://itam.example.test",
+        "https://itambox.example.com",
         token=secret,
         session=ErrorSession(),  # type: ignore[arg-type]
     )
@@ -274,7 +274,7 @@ def test_http_error_severs_request_headers_and_body_from_library_frames() -> Non
 
     token = "traceback-credential-marker"
     body_secret = "traceback-request-body-marker"
-    url = "https://itam.example.test/api/assets/assets/"
+    url = "https://itambox.example.com/api/assets/assets/"
 
     class ErrorSession:
         def post(self, url: str, **kwargs: object) -> requests.Response:
@@ -285,7 +285,7 @@ def test_http_error_severs_request_headers_and_body_from_library_frames() -> Non
             return response
 
     client = api(
-        "https://itam.example.test",
+        "https://itambox.example.com",
         token=token,
         session=ErrorSession(),  # type: ignore[arg-type]
     )
@@ -314,7 +314,7 @@ def test_public_endpoint_writes_sever_payloads_from_library_frames(operation: st
     body_secret = "public-write-body-marker"
     header_secret = "public-write-header-marker"
     client = api(
-        "https://itam.example.test",
+        "https://itambox.example.com",
         token=token,
         session=_ErrorSession(),  # type: ignore[arg-type]
     )
@@ -342,9 +342,9 @@ def test_low_level_writes_sever_payloads_from_library_frames(method: str) -> Non
     token = "low-level-token-marker"
     body_secret = "low-level-body-marker"
     header_secret = "low-level-header-marker"
-    url = "https://itam.example.test/api/assets/assets/"
+    url = "https://itambox.example.com/api/assets/assets/"
     client = api(
-        "https://itam.example.test",
+        "https://itambox.example.com",
         token=token,
         session=_ErrorSession(),  # type: ignore[arg-type]
     )
@@ -367,7 +367,7 @@ def test_record_action_and_save_sever_changes_from_library_frames() -> None:
     body_secret = "record-body-marker"
     header_secret = "record-header-marker"
     client = api(
-        "https://itam.example.test",
+        "https://itambox.example.com",
         token=token,
         session=_ErrorSession(),  # type: ignore[arg-type]
     )
@@ -394,7 +394,7 @@ def test_guard_errors_sever_payloads_and_filter_values_from_library_frames() -> 
     header_secret = "guard-header-marker"
     filter_secret = "guard-filter-marker"
     client = api(
-        "https://itam.example.test",
+        "https://itambox.example.com",
         token=token,
         session=_ErrorSession(),  # type: ignore[arg-type]
     )
@@ -402,7 +402,7 @@ def test_guard_errors_sever_payloads_and_filter_values_from_library_frames() -> 
     with pytest.raises(ReadOnlyResourceError) as read_only_error:
         client._request(
             "POST",
-            "https://itam.example.test/api/compliance/custody-receipts/",
+            "https://itambox.example.com/api/compliance/custody-receipts/",
             json_body={"password": body_secret},
             headers={"X-Secret": header_secret},
         )
@@ -419,9 +419,9 @@ def test_http_errors_sever_raw_urls_and_tokens_from_library_frames() -> None:
 
     token = "raw-url-token-marker"
     url_secret = "raw-url-query-marker"
-    url = f"https://itam.example.test/api/assets/assets/?token={url_secret}"
+    url = f"https://itambox.example.com/api/assets/assets/?token={url_secret}"
     client = api(
-        "https://itam.example.test",
+        "https://itambox.example.com",
         token=token,
         session=_ErrorSession(),  # type: ignore[arg-type]
     )
@@ -440,7 +440,7 @@ def test_typed_action_wrapper_severs_payloads_from_library_frames() -> None:
     token = "typed-action-token-marker"
     body_secret = "typed-action-body-marker"
     client = api(
-        "https://itam.example.test",
+        "https://itambox.example.com",
         token=token,
         session=_ErrorSession(),  # type: ignore[arg-type]
     )
@@ -467,7 +467,7 @@ def test_action_response_decoder_error_severs_raw_response_from_library_frames()
             return response
 
     client = api(
-        "https://itam.example.test",
+        "https://itambox.example.com",
         session=ActionSession(),  # type: ignore[arg-type]
     )
     from pyitambox.exceptions import ContentError
@@ -493,7 +493,7 @@ def test_file_extraction_error_severs_payload_from_library_frames() -> None:
         def read(self) -> bytes:
             return b"content"
 
-    client = api("https://itam.example.test", session=_ErrorSession())  # type: ignore[arg-type]
+    client = api("https://itambox.example.com", session=_ErrorSession())  # type: ignore[arg-type]
     with pytest.raises(ValueError) as captured:
         client.assets.assets.create({"upload": BadFile(), "password": secret})
 
@@ -513,7 +513,7 @@ def test_choices_format_error_severs_response_from_library_frames() -> None:
             response._content = f'{{"actions":null,"secret":"{secret}"}}'.encode()
             return response
 
-    client = api("https://itam.example.test", session=ChoicesSession())  # type: ignore[arg-type]
+    client = api("https://itambox.example.com", session=ChoicesSession())  # type: ignore[arg-type]
     with pytest.raises(ValueError) as captured:
         client.assets.assets.choices()
 
@@ -545,7 +545,7 @@ def test_successful_deep_record_construction_severs_values_from_library_frames()
             )
             return response
 
-    client = api("https://itam.example.test", session=CreateSession())  # type: ignore[arg-type]
+    client = api("https://itambox.example.com", session=CreateSession())  # type: ignore[arg-type]
     with pytest.raises(RecursionError) as captured:
         client.assets.assets.create({"unused": value})
 
@@ -558,11 +558,11 @@ def test_initialization_and_detail_get_errors_sever_secrets_from_library_frames(
 
     secret = "initialization-marker"
     with pytest.raises(ValueError) as init_error:
-        api(f"https://user:{secret}@itam.example.test", token=secret)
+        api(f"https://user:{secret}@itambox.example.com", token=secret)
     _assert_library_frames_exclude(init_error.value, secret)
 
     client = api(
-        "https://itam.example.test",
+        "https://itambox.example.com",
         token=secret,
         session=_ErrorSession(),  # type: ignore[arg-type]
     )
@@ -577,7 +577,7 @@ def test_pagination_does_not_suspend_with_response_locals() -> None:
     from pyitambox import api
 
     secret = "pagination-response-marker"
-    first_url = "https://itam.example.test/api/assets/assets/"
+    first_url = "https://itambox.example.com/api/assets/assets/"
     second_url = f"{first_url}?start=1&token={secret}"
     with responses.RequestsMock() as mocked:
         mocked.add(
@@ -586,7 +586,7 @@ def test_pagination_does_not_suspend_with_response_locals() -> None:
             json={"count": 2, "next": second_url, "results": [{"id": 1, "name": secret}]},
         )
         mocked.add(responses.GET, second_url, json={"results": [{"id": 2}]}, status=500)
-        record_set = api("https://itam.example.test").assets.assets.all()
+        record_set = api("https://itambox.example.com").assets.assets.all()
         assert next(record_set).id == 1
         assert not hasattr(record_set, "_iterator")
         with pytest.raises(Exception) as captured:
@@ -615,7 +615,7 @@ def test_public_boundary_preserves_exception_type_attributes_and_signature() -> 
         fail("value", option=2)
     assert captured.value is error
     assert captured.value.__context__ is None
-    assert str(inspect.signature(api("https://itam.example.test").status)) == "() -> 'Any'"
+    assert str(inspect.signature(api("https://itambox.example.com").status)) == "() -> 'Any'"
 
 
 def test_pagination_continues_through_empty_intermediate_pages() -> None:
@@ -623,14 +623,14 @@ def test_pagination_continues_through_empty_intermediate_pages() -> None:
 
     from pyitambox import api
 
-    first_url = "https://itam.example.test/api/assets/assets/"
+    first_url = "https://itambox.example.com/api/assets/assets/"
     second_url = f"{first_url}?start=1"
     third_url = f"{first_url}?start=2"
     with responses.RequestsMock() as mocked:
         mocked.add(responses.GET, first_url, json={"next": second_url, "results": [{"id": 1}]})
         mocked.add(responses.GET, second_url, json={"next": third_url, "results": []})
         mocked.add(responses.GET, third_url, json={"next": None, "results": [{"id": 2}]})
-        record_set = api("https://itam.example.test").assets.assets.all()
+        record_set = api("https://itambox.example.com").assets.assets.all()
         assert [record.id for record in record_set] == [1, 2]
         assert len(mocked.calls) == 3
 
@@ -640,7 +640,7 @@ def test_pagination_len_drains_capped_pages_until_exact_count() -> None:
 
     from pyitambox import api
 
-    first_url = "https://itam.example.test/api/assets/assets/"
+    first_url = "https://itambox.example.com/api/assets/assets/"
     second_url = f"{first_url}?start=1"
     third_url = f"{first_url}?start=2"
     with responses.RequestsMock() as mocked:
@@ -655,7 +655,7 @@ def test_pagination_len_drains_capped_pages_until_exact_count() -> None:
             json={"count": 2, "count_capped": False, "next": third_url, "results": [{"id": 2}]},
         )
         mocked.add(responses.GET, third_url, json={"next": None, "results": [{"id": 3}]})
-        record_set = api("https://itam.example.test").assets.assets.all()
+        record_set = api("https://itambox.example.com").assets.assets.all()
         assert len(record_set) == 3
         assert len(mocked.calls) == 3
 
@@ -665,10 +665,10 @@ def test_pagination_preserves_valid_records_before_a_later_construction_error() 
 
     from pyitambox import api
 
-    url = "https://itam.example.test/api/assets/assets/"
+    url = "https://itambox.example.com/api/assets/assets/"
     with responses.RequestsMock() as mocked:
         mocked.add(responses.GET, url, json={"results": [{"id": 1}, {"id": 2}]})
-        record_set = api("https://itam.example.test").assets.assets.all()
+        record_set = api("https://itambox.example.com").assets.assets.all()
         original = record_set.endpoint.return_obj
 
         def fail_second(values: dict[str, Any], *, etag: str | None = None) -> Any:
@@ -687,7 +687,7 @@ def test_pagination_len_drains_the_entire_final_page() -> None:
 
     from pyitambox import api
 
-    url = "https://itam.example.test/api/assets/assets/"
+    url = "https://itambox.example.com/api/assets/assets/"
     with responses.RequestsMock() as mocked:
         mocked.add(
             responses.GET,
@@ -699,7 +699,7 @@ def test_pagination_len_drains_the_entire_final_page() -> None:
                 "results": [{"id": 1}, {"id": 2}, {"id": 3}],
             },
         )
-        record_set = api("https://itam.example.test").assets.assets.all()
+        record_set = api("https://itambox.example.com").assets.assets.all()
         assert len(record_set) == 3
         assert [record.id for record in record_set] == [1, 2, 3]
 
@@ -709,10 +709,10 @@ def test_pagination_retries_a_record_after_construction_error() -> None:
 
     from pyitambox import api
 
-    url = "https://itam.example.test/api/assets/assets/"
+    url = "https://itambox.example.com/api/assets/assets/"
     with responses.RequestsMock() as mocked:
         mocked.add(responses.GET, url, json={"results": [{"id": 1}, {"id": 2}, {"id": 3}]})
-        record_set = api("https://itam.example.test").assets.assets.all()
+        record_set = api("https://itambox.example.com").assets.assets.all()
         original = record_set.endpoint.return_obj
         failed = False
 
@@ -737,10 +737,10 @@ def test_stop_iteration_does_not_retain_raw_page_values() -> None:
     from pyitambox import api
 
     secret = "stop-iteration-secret"
-    url = "https://itam.example.test/api/assets/assets/"
+    url = "https://itambox.example.com/api/assets/assets/"
     with responses.RequestsMock() as mocked:
         mocked.add(responses.GET, url, json={"results": [secret]})
-        record_set = api("https://itam.example.test").assets.assets.all()
+        record_set = api("https://itambox.example.com").assets.assets.all()
         with pytest.raises(StopIteration) as captured:
             next(record_set)
 
@@ -756,12 +756,12 @@ def test_deep_http_error_data_is_discarded_without_retaining_raw_values() -> Non
     from pyitambox.exceptions import RequestError
 
     secret = "deep-error-response-secret"
-    url = "https://itam.example.test/api/status/"
+    url = "https://itambox.example.com/api/status/"
     depth = 2000
     body = b"[" * depth + f'"{secret}"'.encode() + b"]" * depth
     with responses.RequestsMock() as mocked:
         mocked.add(responses.GET, url, body=body, status=500)
-        client = api("https://itam.example.test", token=secret)
+        client = api("https://itambox.example.com", token=secret)
         with pytest.raises(RequestError) as captured:
             client.status()
 
@@ -792,10 +792,10 @@ def test_content_error_severs_raw_response_and_exception_context() -> None:
     from pyitambox.exceptions import ContentError
 
     secret = "content-error-response-secret"
-    url = "https://itam.example.test/api/assets/assets/"
+    url = "https://itambox.example.com/api/assets/assets/"
     with responses.RequestsMock() as mocked:
         mocked.add(responses.GET, url, body=f"token={secret}", status=200)
-        client = api("https://itam.example.test", token=secret)
+        client = api("https://itambox.example.com", token=secret)
         with pytest.raises(ContentError) as captured:
             Request(client, url).get()
 
@@ -824,10 +824,10 @@ def test_content_error_does_not_chain_its_own_json_decode_failure() -> None:
     from pyitambox.core.query import Request
     from pyitambox.exceptions import ContentError
 
-    url = "https://itam.example.test/api/assets/assets/"
+    url = "https://itambox.example.com/api/assets/assets/"
     with responses.RequestsMock() as mocked:
         mocked.add(responses.GET, url, body="not-json", status=200)
-        client = api("https://itam.example.test")
+        client = api("https://itambox.example.com")
         with pytest.raises(ContentError) as captured:
             Request(client, url).get()
 
