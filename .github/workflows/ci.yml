@@ -125,6 +125,93 @@ jobs:
           print("clean wheel install smoke passed")
           PY
 
+  pypi-rehearsal:
+    name: PyPI Trusted Publishing rehearsal
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Check out source with tags
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install locked dependencies
+        run: uv sync --locked --all-groups
+      - name: Install packaging for version validation
+        run: python3 -m pip install --disable-pip-version-check packaging==26.3
+      - name: Resolve the latest annotated release tag
+        id: release
+        run: |
+          set -euo pipefail
+          tag="$(git for-each-ref --merged HEAD --format='%(refname:short) %(objecttype)' \
+            refs/tags --sort=-v:refname | awk '$2 == "tag" {print $1; exit}')"
+          test -n "$tag"
+          version="${tag#v}"
+          source_sha="$(git rev-list -n 1 "$tag")"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "source_sha=$source_sha" >> "$GITHUB_OUTPUT"
+      - name: Validate release metadata for the reviewed tag
+        env:
+          SOURCE_SHA: ${{ steps.release.outputs.source_sha }}
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          mkdir -p rehearsal
+          python3 scripts/validate_release.py \
+            --source-sha "$SOURCE_SHA" \
+            --tag "$RELEASE_TAG" \
+            --mode rehearsal \
+            --main-ref HEAD \
+            --manifest rehearsal/release.json
+      - name: Check out the exact tagged source
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.release.outputs.source_sha }}
+          path: source
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Build and validate distributions from the tagged source
+        working-directory: source
+        run: |
+          uv sync --locked --all-groups
+          uv build
+          uvx --from twine==7.0.0 twine check dist/*
+      - name: Prepare the rehearsal bundle with trusted tooling
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
+          SOURCE_SHA: ${{ steps.release.outputs.source_sha }}
+        run: |
+          python3 scripts/prepare_release_bundle.py \
+            --dist-dir source/dist \
+            --bundle-dir rehearsal-bundle \
+            --manifest rehearsal/release.json \
+            --version "$VERSION" \
+            --source-sha "$SOURCE_SHA"
+      - name: Reach the upload boundary without publishing
+        run: |
+          python3 scripts/check_publish_boundary.py \
+            --bundle-dir rehearsal-bundle \
+            --manifest rehearsal-bundle/release.json \
+            --workflow .github/workflows/publish-pypi.yml \
+            --mode rehearsal \
+            --report rehearsal/pypi-boundary.json
+          cat rehearsal/pypi-boundary.json
+      - name: Upload the rehearsal boundary report
+        uses: actions/upload-artifact@v7
+        with:
+          name: pypi-rehearsal-report-${{ github.run_id }}-${{ github.run_attempt }}
+          path: rehearsal/pypi-boundary.json
+          retention-days: 7
+
   dependencies:
     name: Dependency vulnerability scan
     runs-on: ubuntu-latest

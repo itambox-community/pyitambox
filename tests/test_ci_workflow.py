@@ -10,6 +10,7 @@ WORKFLOW = Path(__file__).parents[1] / ".github" / "workflows" / "ci.yml"
 CI_ACTIONS = {
     "actions/checkout@v7",
     "actions/setup-python@v7",
+    "actions/upload-artifact@v7",
     "astral-sh/setup-uv@v10.4.2",
 }
 
@@ -91,6 +92,36 @@ def test_dependency_scan_job_audits_the_locked_export() -> None:
     assert "uvx pip-audit==2.10.1" in commands
     assert '--requirement "$RUNNER_TEMP/requirements.txt"' in commands
     assert "--strict" in commands
+
+
+def test_pypi_rehearsal_job_reaches_upload_boundary_without_publishing() -> None:
+    workflow = _workflow()
+    job = workflow["jobs"]["pypi-rehearsal"]
+
+    assert job["name"] == "PyPI Trusted Publishing rehearsal"
+    assert job["permissions"] == {"contents": "read"}
+
+    commands = _commands(job)
+    for fragment in (
+        "git for-each-ref",
+        "scripts/validate_release.py",
+        "--mode rehearsal",
+        "--main-ref HEAD",
+        "uv build",
+        "uvx --from twine==7.0.0 twine check dist/*",
+        "scripts/prepare_release_bundle.py",
+        "scripts/check_publish_boundary.py",
+        "--workflow .github/workflows/publish-pypi.yml",
+        "--report rehearsal/pypi-boundary.json",
+    ):
+        assert fragment in commands
+
+    raw = WORKFLOW.read_text(encoding="utf-8")
+    assert "secrets." not in raw
+    assert "id-token" not in raw
+    assert "pypa/gh-action-pypi-publish" not in raw
+    assert "twine upload" not in raw
+    assert "uv publish" not in raw
 
 
 def test_secret_scan_job_verifies_gitleaks_and_proves_fail_closed() -> None:

@@ -1,0 +1,249 @@
+name: Publish to PyPI
+
+"on":
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: Full 40-character lowercase commit SHA on main to publish
+        required: true
+        type: string
+      tag:
+        description: Release tag in v<version> form matching pyproject.toml
+        required: true
+        type: string
+      mode:
+        description: rehearsal stops at the upload boundary; pypi-publish uploads with Trusted Publishing
+        required: true
+        default: rehearsal
+        type: choice
+        options:
+          - rehearsal
+          - pypi-publish
+
+permissions:
+  contents: read
+
+concurrency:
+  group: guarded-release-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Validate publication metadata
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.guard.outputs.version }}
+      tag: ${{ steps.guard.outputs.tag }}
+      reviewed_source: ${{ steps.guard.outputs.source_sha }}
+      short_sha: ${{ steps.guard.outputs.short_sha }}
+      main_sha: ${{ steps.guard.outputs.main_sha }}
+      prerelease: ${{ steps.guard.outputs.prerelease }}
+      artifact_name: ${{ steps.guard.outputs.artifact_name }}
+    steps:
+      - name: Require dispatch from main
+        env:
+          DISPATCH_REF: ${{ github.ref }}
+        run: test "$DISPATCH_REF" = "refs/heads/main"
+      - name: Check out main history for review ancestry
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install packaging for version validation
+        run: python3 -m pip install --disable-pip-version-check packaging==26.3
+      - name: Validate version, tag, changelog, and reviewed source commit
+        id: guard
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
+          RELEASE_TAG: ${{ inputs.tag }}
+          RELEASE_MODE: ${{ inputs.mode }}
+        run: |
+          mkdir -p release-manifest
+          python3 scripts/validate_release.py \
+            --source-sha "$SOURCE_SHA" \
+            --tag "$RELEASE_TAG" \
+            --mode "$RELEASE_MODE" \
+            --main-ref HEAD \
+            --manifest release-manifest/release.json \
+            --github-output "$GITHUB_OUTPUT"
+      - name: Require the reviewed annotated tag before publication
+        if: ${{ inputs.mode == 'pypi-publish' }}
+        env:
+          SOURCE_SHA: ${{ steps.guard.outputs.source_sha }}
+          RELEASE_TAG: ${{ steps.guard.outputs.tag }}
+        run: |
+          set -euo pipefail
+          test "$(git cat-file -t "refs/tags/$RELEASE_TAG")" = "tag"
+          test "$(git rev-parse "refs/tags/$RELEASE_TAG^{commit}")" = "$SOURCE_SHA"
+      - name: Upload the validated release manifest
+        uses: actions/upload-artifact@v7
+        with:
+          name: pypi-release-manifest-${{ steps.guard.outputs.short_sha }}
+          path: release-manifest/release.json
+          retention-days: 7
+
+  build:
+    name: Build and verify publication artifacts
+    needs: validate
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the exact reviewed commit
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.validate.outputs.reviewed_source }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify the checked out commit matches the validated source SHA
+        env:
+          SOURCE_SHA: ${{ needs.validate.outputs.reviewed_source }}
+        run: test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install locked dependencies
+        run: uv sync --locked --all-groups
+      - name: Build wheel and sdist
+        run: uv build
+      - name: Validate distribution metadata with twine
+        run: uvx --from twine==7.0.0 twine check dist/*
+      - name: Download the validated release manifest
+        uses: actions/download-artifact@v7
+        with:
+          name: pypi-release-manifest-${{ needs.validate.outputs.short_sha }}
+          path: release-bundle
+      - name: Check out trusted release tooling from main
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          path: tooling
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify the tooling checkout matches the validated main SHA
+        env:
+          MAIN_SHA: ${{ needs.validate.outputs.main_sha }}
+        run: test "$(git -C tooling rev-parse HEAD)" = "$MAIN_SHA"
+      - name: Verify artifacts, write release notes, and generate checksums
+        env:
+          VERSION: ${{ needs.validate.outputs.version }}
+          SOURCE_SHA: ${{ needs.validate.outputs.reviewed_source }}
+        run: |
+          python3 tooling/scripts/prepare_release_bundle.py \
+            --dist-dir dist \
+            --bundle-dir release-bundle \
+            --manifest release-bundle/release.json \
+            --version "$VERSION" \
+            --source-sha "$SOURCE_SHA"
+      - name: Upload the revision-bound release bundle
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ needs.validate.outputs.artifact_name }}
+          path: release-bundle
+          retention-days: 7
+
+  rehearsal:
+    name: Rehearse upload boundary without publishing
+    needs: [validate, build]
+    if: ${{ inputs.mode == 'rehearsal' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Download the revision-bound release bundle
+        uses: actions/download-artifact@v7
+        with:
+          name: ${{ needs.validate.outputs.artifact_name }}
+          path: release-bundle
+      - name: Check out trusted release tooling from main
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          path: tooling
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify the tooling checkout matches the validated main SHA
+        env:
+          MAIN_SHA: ${{ needs.validate.outputs.main_sha }}
+        run: test "$(git -C tooling rev-parse HEAD)" = "$MAIN_SHA"
+      - name: Verify release bundle checksums
+        run: (cd release-bundle && sha256sum -c SHA256SUMS)
+      - name: Prove the upload boundary is reached with publishing disabled
+        run: |
+          mkdir -p boundary-report
+          python3 tooling/scripts/check_publish_boundary.py \
+            --bundle-dir release-bundle \
+            --manifest release-bundle/release.json \
+            --workflow tooling/.github/workflows/publish-pypi.yml \
+            --mode rehearsal \
+            --report boundary-report/pypi-boundary.json
+          cat boundary-report/pypi-boundary.json
+      - name: Upload the rehearsal boundary report
+        uses: actions/upload-artifact@v7
+        with:
+          name: pypi-boundary-report-${{ needs.validate.outputs.short_sha }}
+          path: boundary-report/pypi-boundary.json
+          retention-days: 7
+
+  publish:
+    name: Publish release to PyPI with Trusted Publishing
+    needs: [validate, build]
+    if: ${{ inputs.mode == 'pypi-publish' }}
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/pyitambox
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Download the revision-bound release bundle
+        uses: actions/download-artifact@v7
+        with:
+          name: ${{ needs.validate.outputs.artifact_name }}
+          path: release-bundle
+      - name: Check out trusted release tooling from main
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          path: tooling
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify the tooling checkout matches the validated main SHA
+        env:
+          MAIN_SHA: ${{ needs.validate.outputs.main_sha }}
+        run: test "$(git -C tooling rev-parse HEAD)" = "$MAIN_SHA"
+      - name: Verify release bundle checksums
+        run: (cd release-bundle && sha256sum -c SHA256SUMS)
+      - name: Verify the upload boundary before handing off to Trusted Publishing
+        run: |
+          python3 tooling/scripts/check_publish_boundary.py \
+            --bundle-dir release-bundle \
+            --manifest release-bundle/release.json \
+            --workflow tooling/.github/workflows/publish-pypi.yml \
+            --mode pypi-publish
+      - name: Stage only the verified distributions for upload
+        run: |
+          set -euo pipefail
+          mkdir -p publish-dist
+          cp release-bundle/pyitambox-*.whl release-bundle/pyitambox-*.tar.gz publish-dist/
+      - name: Publish package distributions to PyPI
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086
+        with:
+          packages-dir: publish-dist
+          verify-metadata: true
+          skip-existing: false
+          print-hash: true
+          attestations: true
