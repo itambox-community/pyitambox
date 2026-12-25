@@ -50,6 +50,7 @@ def test_release_workflow_is_manual_with_guarded_inputs() -> None:
         "group": "guarded-release-${{ inputs.tag }}",
         "cancel-in-progress": False,
     }
+    assert workflow["env"] == {"SOURCE_DATE_EPOCH": "1580601600", "TZ": "UTC"}
 
 
 def test_release_workflow_grants_least_privilege_per_job() -> None:
@@ -140,6 +141,31 @@ def test_release_workflow_validates_inputs_and_builds_exact_reviewed_commit() ->
     assert "uvx --from twine==7.0.0 twine check dist/*" in commands
     assert "python3 tooling/scripts/prepare_release_bundle.py" in commands
     assert "python3 scripts/prepare_release_bundle.py" not in commands
+    for script in (
+        "verify_reproducible_build.py",
+        "generate_sbom.py",
+        "generate_provenance.py",
+        "verify_release_bundle.py",
+    ):
+        assert f"python3 tooling/scripts/{script}" in commands
+        assert f"python3 scripts/{script}" not in commands
+    assert '--source-date-epoch "$SOURCE_DATE_EPOCH"' in commands
+    assert "--compare-dir dist" in commands
+    assert '"release-bundle/pyitambox-$VERSION.cdx.json"' in commands
+    assert '"release-bundle/pyitambox-$VERSION.provenance.json"' in commands
+
+    prepare = _step(
+        build_job,
+        "Verify artifacts and evidence, write release notes, and generate checksums",
+    )
+    assert "--sbom" in prepare["run"]
+    assert "--provenance" in prepare["run"]
+    evidence_check = _step(build_job, "Verify the release bundle as a clean consumer")
+    assert "--bundle release-bundle" in evidence_check["run"]
+    assert '--expected-source-sha "$SOURCE_SHA"' in evidence_check["run"]
+    assert '--expected-tag "$TAG"' in evidence_check["run"]
+    assert '--expected-version "$VERSION"' in evidence_check["run"]
+    assert '--expected-builder-id "$BUILDER_ID"' in evidence_check["run"]
 
 
 def test_draft_release_job_is_explicit_draft_only_and_never_publishes() -> None:
@@ -160,6 +186,10 @@ def test_draft_release_job_is_explicit_draft_only_and_never_publishes() -> None:
     assert "args+=(--prerelease)" in run
     assert "release-bundle/pyitambox-*.whl" in run
     assert "release-bundle/pyitambox-*.tar.gz" in run
+    assert "release-bundle/pyitambox-*.cdx.json" in run
+    assert "release-bundle/pyitambox-*.provenance.json" in run
+    assert "release-bundle/release.json" in run
+    assert "release-bundle/release-notes.md" in run
     assert "release-bundle/SHA256SUMS" in run
 
     all_commands = _all_commands(workflow).lower()
@@ -213,6 +243,25 @@ def test_release_documentation_covers_authority_permissions_and_rollback() -> No
         "tooling/scripts/prepare_release_bundle.py",
         "main_sha",
         "packaging",
+        "## Reproducibility expectations",
+        "## SBOM and provenance",
+        "## Clean-consumer verification",
+        "#12",
+        "SOURCE_DATE_EPOCH",
+        "1580601600",
+        "hatchling==1.33.0",
+        "tooling/scripts/verify_reproducible_build.py",
+        "tooling/scripts/generate_sbom.py",
+        "tooling/scripts/generate_provenance.py",
+        "tooling/scripts/verify_release_bundle.py",
+        "CycloneDX 1.6",
+        "in-toto",
+        "SLSA provenance v1",
+        "unsigned",
+        "release.json",
+        "--expected-source-sha",
+        "sha256sum -c SHA256SUMS",
+        "7 days",
     ):
         assert fragment in text
 

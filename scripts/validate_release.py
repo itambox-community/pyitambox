@@ -16,6 +16,8 @@ from typing import Any
 from packaging.version import InvalidVersion, Version
 
 ALLOWED_MODES = ("rehearsal", "draft-release")
+REPOSITORY_URL = "https://github.com/itambox-community/pyitambox"
+SOURCE_DATE_EPOCH = 1580601600
 SHA_PATTERN = re.compile(r"^[0-9a-f]{40}$")
 
 
@@ -218,6 +220,8 @@ def validate_release(
         "short_sha": short_sha,
         "main_ref": main_ref,
         "main_sha": main_sha,
+        "repository": REPOSITORY_URL,
+        "source_date_epoch": SOURCE_DATE_EPOCH,
         "mode": mode,
         "prerelease": is_prerelease(version),
         "artifact_name": f"pyitambox-release-{version}-{short_sha}",
@@ -265,7 +269,9 @@ def main(argv: list[str] | None = None) -> int:
             manifest_path = Path(args.manifest)
             manifest_path.parent.mkdir(parents=True, exist_ok=True)
             manifest_path.write_text(
-                json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+                json.dumps(manifest, indent=2, sort_keys=True) + "\n",
+                encoding="utf-8",
+                newline="\n",
             )
         if args.github_output:
             _write_github_output(Path(args.github_output), manifest)
