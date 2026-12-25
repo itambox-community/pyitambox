@@ -1,14 +1,14 @@
 # Usage and configuration
 
-## Install from private Git
+## Install from Git
 
-The package is unpublished. Install a reviewed commit from the private repository using the access method configured for your environment:
+The package is not published on PyPI. Install a reviewed commit or the `v1.0.0rc1` release tag from `itambox-community/pyitambox`:
 
 ```bash
-python -m pip install "git+ssh://git@github.com/itambox/pyitambox.git@<reviewed-commit>"
+python -m pip install "git+ssh://git@github.com/itambox-community/pyitambox.git@<reviewed-commit>"
 ```
 
-Do not embed credentials in VCS URLs or commit them. A private Git credential helper or SSH key should provide repository access.
+Do not embed credentials in VCS URLs or commit them. Use your configured Git credential helper or SSH key for repository access.
 
 ## Public imports and URL normalization
 
