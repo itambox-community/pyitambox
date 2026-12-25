@@ -270,7 +270,6 @@ def _verify_workflow(workflow_path: Path) -> dict[str, Any]:
         "oidc_subject": OIDC_SUBJECT,
         "upload_url": PYPI_UPLOAD_URL,
         "action": PUBLISH_ACTION,
-        "long_lived_credentials": "not-configured",
     }
 
 
@@ -323,7 +322,7 @@ def check_publish_boundary(
             "checksums": "passed",
             "release_manifest": "passed",
             "workflow_permissions": "passed",
-            "long_lived_credentials": "absent",
+            "environment_clean": "passed",
         },
         "note": (
             "No network request was sent. Upload is disabled in rehearsal mode."

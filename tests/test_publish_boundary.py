@@ -140,7 +140,6 @@ def test_rehearsal_reaches_upload_boundary_with_publishing_disabled(tmp_path: Pa
         "oidc_subject": "repo:itambox-community/pyitambox:environment:pypi",
         "upload_url": "https://upload.pypi.org/legacy/",
         "action": "pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086",
-        "long_lived_credentials": "not-configured",
     }
     assert report["distributions"] == [
         {
@@ -161,7 +160,7 @@ def test_rehearsal_reaches_upload_boundary_with_publishing_disabled(tmp_path: Pa
         "checksums": "passed",
         "release_manifest": "passed",
         "workflow_permissions": "passed",
-        "long_lived_credentials": "absent",
+        "environment_clean": "passed",
     }
 
 
