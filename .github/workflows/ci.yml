@@ -129,9 +129,9 @@ jobs:
           "$RUNNER_TEMP/wheel-smoke/bin/python" - <<'PY'
           from pyitambox import Api, Record, RecordSet, api
 
-          client = api("https://itam.example.test", token="opaque-token")
+          client = api("https://itambox.example.com", token="opaque-token")
           assert isinstance(client, Api)
-          assert client.base_url == "https://itam.example.test/api/"
+          assert client.base_url == "https://itambox.example.com/api/"
           assert client.assets.assets is not None
           assert Record is not None
           assert RecordSet is not None

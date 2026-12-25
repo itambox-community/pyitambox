@@ -9,7 +9,7 @@ import responses
 def test_record_action_posts_to_detail_action_and_returns_mapping_shape() -> None:
     from pyitambox import api
 
-    action_url = "https://itam.example.test/api/assets/assets/7/checkout/"
+    action_url = "https://itambox.example.com/api/assets/assets/7/checkout/"
     with responses.RequestsMock() as mocked:
         mocked.add(
             responses.POST,
@@ -17,7 +17,7 @@ def test_record_action_posts_to_detail_action_and_returns_mapping_shape() -> Non
             json={"status": "success", "message": "Asset checked out."},
             status=200,
         )
-        client = api("https://itam.example.test", token="opaque-token")
+        client = api("https://itambox.example.com", token="opaque-token")
         record = client.assets.assets.return_obj({"id": 7, "name": "Laptop"})
 
         result = record.action(
@@ -37,7 +37,7 @@ def test_record_action_posts_to_detail_action_and_returns_mapping_shape() -> Non
 def test_record_action_can_send_explicit_current_etag_and_refresh_response_etag() -> None:
     from pyitambox import api
 
-    action_url = "https://itam.example.test/api/assets/assets/7/checkout/"
+    action_url = "https://itambox.example.com/api/assets/assets/7/checkout/"
     with responses.RequestsMock() as mocked:
         mocked.add(
             responses.POST,
@@ -46,7 +46,7 @@ def test_record_action_can_send_explicit_current_etag_and_refresh_response_etag(
             headers={"ETag": 'W/"v2"'},
             status=200,
         )
-        client = api("https://itam.example.test", token="opaque-token")
+        client = api("https://itambox.example.com", token="opaque-token")
         record = client.assets.assets.return_obj({"id": 7, "name": "Laptop"}, etag='W/"v1"')
 
         result = record.action("checkout", etag=True)
@@ -61,7 +61,7 @@ def test_record_action_can_send_explicit_current_etag_and_refresh_response_etag(
 def test_record_action_maps_json_list_items_with_ids_to_records() -> None:
     from pyitambox import api
 
-    action_url = "https://itam.example.test/api/assets/assets/7/checkout/"
+    action_url = "https://itambox.example.com/api/assets/assets/7/checkout/"
     with responses.RequestsMock() as mocked:
         mocked.add(
             responses.POST,
@@ -69,7 +69,7 @@ def test_record_action_maps_json_list_items_with_ids_to_records() -> None:
             json=[{"id": 8, "name": "Dock"}, {"id": 9, "name": "Monitor"}],
             status=200,
         )
-        client = api("https://itam.example.test", token="opaque-token")
+        client = api("https://itambox.example.com", token="opaque-token")
         record = client.assets.assets.return_obj({"id": 7, "name": "Laptop"})
 
         result = record.action("checkout")
@@ -81,7 +81,7 @@ def test_record_action_maps_json_list_items_with_ids_to_records() -> None:
 def test_record_action_preserves_plain_text_response() -> None:
     from pyitambox import api
 
-    action_url = "https://itam.example.test/api/assets/assets/7/checkout/"
+    action_url = "https://itambox.example.com/api/assets/assets/7/checkout/"
     with responses.RequestsMock() as mocked:
         mocked.add(
             responses.POST,
@@ -90,7 +90,7 @@ def test_record_action_preserves_plain_text_response() -> None:
             content_type="text/plain",
             status=200,
         )
-        client = api("https://itam.example.test", token="opaque-token")
+        client = api("https://itambox.example.com", token="opaque-token")
         record = client.assets.assets.return_obj({"id": 7, "name": "Laptop"})
 
         result = record.action("checkout")
@@ -101,10 +101,10 @@ def test_record_action_preserves_plain_text_response() -> None:
 def test_record_action_maps_no_content_to_none() -> None:
     from pyitambox import api
 
-    action_url = "https://itam.example.test/api/assets/assets/7/checkout/"
+    action_url = "https://itambox.example.com/api/assets/assets/7/checkout/"
     with responses.RequestsMock() as mocked:
         mocked.add(responses.POST, action_url, status=204)
-        client = api("https://itam.example.test", token="opaque-token")
+        client = api("https://itambox.example.com", token="opaque-token")
         record = client.assets.assets.return_obj({"id": 7, "name": "Laptop"})
 
         result = record.action("checkout")
@@ -295,12 +295,12 @@ def test_typed_lifecycle_wrappers_match_schema_actions(
     from pyitambox import api
 
     action_url = (
-        f"https://itam.example.test/api/{app}/{resource.replace('_', '-')}/{identifier}/"
+        f"https://itambox.example.com/api/{app}/{resource.replace('_', '-')}/{identifier}/"
         f"{action_name}/"
     )
     with responses.RequestsMock() as mocked:
         mocked.add(responses.Response(method, action_url, json=response, status=status_code))
-        client = api("https://itam.example.test", token="opaque-token")
+        client = api("https://itambox.example.com", token="opaque-token")
         endpoint = getattr(getattr(client, app), resource)
         record = endpoint.return_obj({"id": identifier, "name": "Target"})
 
@@ -543,12 +543,12 @@ def test_beta6_typed_action_wrappers_match_schema_actions(
     from pyitambox import api
 
     action_url = (
-        f"https://itam.example.test/api/{app}/{resource.replace('_', '-')}/{identifier}/"
+        f"https://itambox.example.com/api/{app}/{resource.replace('_', '-')}/{identifier}/"
         f"{action_name}/"
     )
     with responses.RequestsMock() as mocked:
         mocked.add(responses.Response(method, action_url, json=response, status=status_code))
-        client = api("https://itam.example.test", token="opaque-token")
+        client = api("https://itambox.example.com", token="opaque-token")
         endpoint = getattr(getattr(client, app), resource)
         record = endpoint.return_obj({"id": identifier, "name": "Target"})
 
@@ -571,10 +571,10 @@ def test_beta6_typed_action_wrappers_match_schema_actions(
 def test_collection_action_posts_without_record_id_and_returns_a_record() -> None:
     from pyitambox import api
 
-    action_url = "https://itam.example.test/api/assets/asset-types/create-preview/"
+    action_url = "https://itambox.example.com/api/assets/asset-types/create-preview/"
     with responses.RequestsMock() as mocked:
         mocked.add(responses.POST, action_url, json={"id": 31, "model": "Draft"}, status=201)
-        client = api("https://itam.example.test", token="opaque-token")
+        client = api("https://itambox.example.com", token="opaque-token")
 
         result = client.assets.asset_types.action("create-preview", data={"category": 5})
         request = mocked.calls[0].request
@@ -588,10 +588,10 @@ def test_collection_action_posts_without_record_id_and_returns_a_record() -> Non
 def test_collection_action_returns_none_on_no_content() -> None:
     from pyitambox import api
 
-    action_url = "https://itam.example.test/api/assets/asset-types/create-preview/"
+    action_url = "https://itambox.example.com/api/assets/asset-types/create-preview/"
     with responses.RequestsMock() as mocked:
         mocked.add(responses.POST, action_url, status=204)
-        client = api("https://itam.example.test", token="opaque-token")
+        client = api("https://itambox.example.com", token="opaque-token")
 
         result = client.assets.asset_types.action("create-preview", data={"category": 5})
         request = mocked.calls[0].request
@@ -604,7 +604,7 @@ def test_collection_action_rejects_unsupported_http_method() -> None:
     from pyitambox import api
     from pyitambox.exceptions import ParameterValidationError
 
-    client = api("https://itam.example.test", token="opaque-token")
+    client = api("https://itambox.example.com", token="opaque-token")
 
     with pytest.raises(ParameterValidationError):
         client.assets.asset_types.action("create-preview", method="TRACE")
@@ -630,7 +630,7 @@ def test_action_paths_reject_unsafe_segments(bad_name: str) -> None:
     from pyitambox import api
     from pyitambox.exceptions import ParameterValidationError
 
-    client = api("https://itam.example.test", token="opaque-token")
+    client = api("https://itambox.example.com", token="opaque-token")
     record = client.assets.assets.return_obj({"id": 7})
 
     with pytest.raises(ParameterValidationError):

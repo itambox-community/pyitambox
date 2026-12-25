@@ -11,7 +11,7 @@ import responses
 
 ROOT = Path(__file__).parents[1]
 FIXTURE_PATH = ROOT / "tests" / "fixtures" / "openapi_contract.json"
-BASE_URL = "https://itam.example.test"
+BASE_URL = "https://itambox.example.com"
 COLLECTION_URL = f"{BASE_URL}/api/compliance/custody-receipts/"
 DETAIL_URL = f"{COLLECTION_URL}7/"
 
@@ -419,7 +419,7 @@ def test_public_errors_remove_userinfo_and_sensitive_query_values() -> None:
     error = ReadOnlyResourceError(
         method="POST",
         url=(
-            "https://user:url-password@itam.example.test/api/compliance/"
+            "https://user:url-password@itambox.example.com/api/compliance/"
             "custody-receipts/?access_token=url-secret&status=active"
         ),
         secrets=("configured-secret",),
@@ -439,7 +439,7 @@ def test_url_sanitizer_handles_ipv6_blank_values_and_malformed_ports() -> None:
     assert sanitize_url("https://[::1]:8443/api/status/?token=&q=hello world") == (
         "https://[::1]:8443/api/status/?token=%5BREDACTED%5D&q=hello+world"
     )
-    malformed = sanitize_url("https://user:password@itam.example.test:bad/api/")
+    malformed = sanitize_url("https://user:password@itambox.example.com:bad/api/")
     assert "password" not in malformed
     assert "user" not in malformed
 
@@ -473,7 +473,7 @@ def test_pagination_rejects_cross_origin_and_projection_next_links() -> None:
         collection_url,
         json={
             "count": 2,
-            "next": "https://other.example.test/api/assets/assets/?start=1",
+            "next": "https://other.example.com/api/assets/assets/?start=1",
             "results": [{"id": 7}],
         },
     )
@@ -539,9 +539,9 @@ def test_read_only_guard_rejects_encoded_path_separators(separator: str) -> None
 @pytest.mark.parametrize(
     "next_url",
     [
-        "https://attacker:pw@itam.example.test/api/assets/assets/?start=1",
-        "https://attacker@itam.example.test/api/assets/assets/?start=1",
-        "https://:pw@itam.example.test/api/assets/assets/?start=1",
+        "https://attacker:pw@itambox.example.com/api/assets/assets/?start=1",
+        "https://attacker@itambox.example.com/api/assets/assets/?start=1",
+        "https://:pw@itambox.example.com/api/assets/assets/?start=1",
     ],
 )
 @responses.activate
@@ -596,14 +596,14 @@ def test_url_sanitizer_handles_invalid_unicode_without_leaking_credentials() -> 
 
     error = RequestError(
         method="GET",
-        url="https://user:password@itam.example.test/api/?q=\ud800",
+        url="https://user:password@itambox.example.com/api/?q=\ud800",
         status_code=400,
     )
 
     assert "user" not in error.url
     assert "password" not in error.url
-    assert sanitize_url("https://itam.example.test/api/", ("\ud800",)) == (
-        "https://itam.example.test/api/"
+    assert sanitize_url("https://itambox.example.com/api/", ("\ud800",)) == (
+        "https://itambox.example.com/api/"
     )
 
 
@@ -657,7 +657,7 @@ def test_validation_error_chain_does_not_retain_raw_request_exceptions() -> None
 
     client = api(BASE_URL, token="opaque-token")
     with pytest.raises(ParameterValidationError) as captured:
-        Request(client, "https://user:password@itam.example.test:99999/api/").get()
+        Request(client, "https://user:password@itambox.example.com:99999/api/").get()
 
     error = captured.value
     assert error.__cause__ is None
@@ -672,7 +672,7 @@ def test_validation_error_chain_does_not_retain_raw_request_exceptions() -> None
 def test_url_sanitizer_redacts_mixed_case_percent_encoded_secrets() -> None:
     from pyitambox.exceptions import sanitize_url
 
-    sanitized = sanitize_url("https://itam.example.test/api/A%2bB/", ("A+B",))
+    sanitized = sanitize_url("https://itambox.example.com/api/A%2bB/", ("A+B",))
 
     assert "A+B" not in sanitized
     assert "A%2bB" not in sanitized
@@ -682,31 +682,31 @@ def test_url_sanitizer_redacts_mixed_case_percent_encoded_secrets() -> None:
 @pytest.mark.parametrize(
     "url",
     [
-        "https:///user:password@itam.example.test/api/",
-        "https:////user:password@itam.example.test/api/",
-        "https://user:pa?ss@itam.example.test:bad/api/",
-        "https:/user:password@itam.example.test/api/",
-        "https:\\user:password@itam.example.test\\api\\",
-        "https:\\\\user:password@itam.example.test\\\\api\\\\",
-        r"https://\/user:password@itam.example.test/api/",
-        "https:::/user:password@itam.example.test/api/",
-        "https:user:password@itam.example.test/api/",
-        "https:/username@itam.example.test/api/",
-        "https:username@itam.example.test/api/",
-        "https:\\username@itam.example.test\\api\\",
-        "ftp:///user:password@itam.example.test/api/",
-        "ftp:/user:password@itam.example.test/api/",
-        "ftp:user:password@itam.example.test/api/",
-        "ftp:\\user:password@itam.example.test\\api\\",
-        "mailto:///user:password@itam.example.test/api/",
-        "mailto:user:password@itam.example.test",
-        "mailto:/user:password@itam.example.test",
-        "https:///user\\name:password@itam.example.test/api/",
-        "https:/\x00/user:password@itam.example.test/api/",
-        "http:/\x0b/user:password@itam.example.test/api/",
-        "ftp:/\x7f/user:password@itam.example.test/api/",
-        "ws:/\x00/user:password@itam.example.test/api/",
-        "://user:password@itam.example.test/api/",
+        "https:///user:password@itambox.example.com/api/",
+        "https:////user:password@itambox.example.com/api/",
+        "https://user:pa?ss@itambox.example.com:bad/api/",
+        "https:/user:password@itambox.example.com/api/",
+        "https:\\user:password@itambox.example.com\\api\\",
+        "https:\\\\user:password@itambox.example.com\\\\api\\\\",
+        r"https://\/user:password@itambox.example.com/api/",
+        "https:::/user:password@itambox.example.com/api/",
+        "https:user:password@itambox.example.com/api/",
+        "https:/username@itambox.example.com/api/",
+        "https:username@itambox.example.com/api/",
+        "https:\\username@itambox.example.com\\api\\",
+        "ftp:///user:password@itambox.example.com/api/",
+        "ftp:/user:password@itambox.example.com/api/",
+        "ftp:user:password@itambox.example.com/api/",
+        "ftp:\\user:password@itambox.example.com\\api\\",
+        "mailto:///user:password@itambox.example.com/api/",
+        "mailto:user:password@itambox.example.com",
+        "mailto:/user:password@itambox.example.com",
+        "https:///user\\name:password@itambox.example.com/api/",
+        "https:/\x00/user:password@itambox.example.com/api/",
+        "http:/\x0b/user:password@itambox.example.com/api/",
+        "ftp:/\x7f/user:password@itambox.example.com/api/",
+        "ws:/\x00/user:password@itambox.example.com/api/",
+        "://user:password@itambox.example.com/api/",
     ],
 )
 def test_url_sanitizer_removes_userinfo_from_ambiguous_authorities(url: str) -> None:
@@ -723,12 +723,12 @@ def test_url_sanitizer_removes_userinfo_from_ambiguous_authorities(url: str) -> 
     "url",
     [
         "@users",
-        "user@example.test",
-        "mailto:user@example.test",
-        "/user@example.test",
-        "mailto:/user@example.test",
-        "/api/users/user@example.test/",
-        "https://itam.example.test/api/users/user@example.test/",
+        "user@example.com",
+        "mailto:user@example.com",
+        "/user@example.com",
+        "mailto:/user@example.com",
+        "/api/users/user@example.com/",
+        "https://itambox.example.com/api/users/user@example.com/",
     ],
 )
 def test_url_sanitizer_preserves_non_authority_at_signs(url: str) -> None:
@@ -743,7 +743,7 @@ def test_url_sanitizer_redacts_secrets_in_every_component_without_reparsing() ->
     error = TransportError(
         method="GET",
         url=(
-            "https://opaque-token.example.test/api/a%2bb/"
+            "https://opaque-token.example.com/api/a%2bb/"
             "?q=x%26token%3Da%252bb#access_token=fragment-secret"
         ),
         reason="ConnectionError: request failed",
@@ -777,7 +777,7 @@ def test_url_sanitizer_discards_fragment_before_authority_cleanup() -> None:
 
     error = RequestError(
         method="GET",
-        url="https://user:password#@itam.example.test:bad/api/",
+        url="https://user:password#@itambox.example.com:bad/api/",
         status_code=400,
     )
 
@@ -788,15 +788,15 @@ def test_url_sanitizer_discards_fragment_before_authority_cleanup() -> None:
 def test_internationalized_base_url_matches_its_prepared_request_target() -> None:
     from pyitambox import api
 
-    client = api("https://bücher.example.test")
+    client = api("https://bücher.example.com")
     client._validate_request_target("GET", f"{client.base_url}status/")
 
 
 def test_url_sanitizer_ignores_empty_secrets() -> None:
     from pyitambox.exceptions import sanitize_url
 
-    assert sanitize_url("https://itam.example.test/api/", ("",)) == (
-        "https://itam.example.test/api/"
+    assert sanitize_url("https://itambox.example.com/api/", ("",)) == (
+        "https://itambox.example.com/api/"
     )
 
 
@@ -901,7 +901,7 @@ def test_low_level_request_rejects_url_userinfo_before_transport() -> None:
         with pytest.raises(ParameterValidationError, match="userinfo"):
             Request(
                 client,
-                "https://attacker:pw@itam.example.test/api/assets/assets/",
+                "https://attacker:pw@itambox.example.com/api/assets/assets/",
             ).get()
         assert len(mocked.calls) == 0
 
@@ -912,9 +912,9 @@ def test_pagination_normalizes_default_ports_for_same_origin_links() -> None:
 
     for scheme, port in (("https", 443), ("http", 80)):
         responses.reset()
-        base_url = f"{scheme}://itam.example.test:{port}"
+        base_url = f"{scheme}://itambox.example.com:{port}"
         collection_url = f"{base_url}/api/assets/assets/"
-        next_url = f"{scheme}://itam.example.test/api/assets/assets/?start=1"
+        next_url = f"{scheme}://itambox.example.com/api/assets/assets/?start=1"
         responses.add(
             responses.GET,
             collection_url,
@@ -941,10 +941,10 @@ def test_url_sanitizer_drops_fragments_and_redacts_sensitive_query_values() -> N
     from pyitambox.exceptions import sanitize_url
 
     sanitized = sanitize_url(
-        "https://itam.example.test/api/status/?token=query-secret#access_token=fragment-secret"
+        "https://itambox.example.com/api/status/?token=query-secret#access_token=fragment-secret"
     )
 
-    assert sanitized == "https://itam.example.test/api/status/?token=%5BREDACTED%5D"
+    assert sanitized == "https://itambox.example.com/api/status/?token=%5BREDACTED%5D"
     assert "query-secret" not in sanitized
     assert "fragment-secret" not in sanitized
 
@@ -952,15 +952,15 @@ def test_url_sanitizer_drops_fragments_and_redacts_sensitive_query_values() -> N
 @pytest.mark.parametrize(
     "url",
     [
-        "HTTPS://user:password@itam.example.test:bad/api/",
-        "ftp://user:password@itam.example.test:bad/api/",
-        "//user:password@itam.example.test:bad/api/",
-        "  HTTPS://user:password@itam.example.test:bad/api/",
-        "\x00https://user:password@itam.example.test:bad/api/",
-        "\x7fhttps://user:password@itam.example.test:bad/api/",
-        "ht\x00tp://user:password@itam.example.test/api/",
-        "https://user:password@extra@itam.example.test:bad/api/",
-        "https://user@foo@itam.example.test:bad/api/",
+        "HTTPS://user:password@itambox.example.com:bad/api/",
+        "ftp://user:password@itambox.example.com:bad/api/",
+        "//user:password@itambox.example.com:bad/api/",
+        "  HTTPS://user:password@itambox.example.com:bad/api/",
+        "\x00https://user:password@itambox.example.com:bad/api/",
+        "\x7fhttps://user:password@itambox.example.com:bad/api/",
+        "ht\x00tp://user:password@itambox.example.com/api/",
+        "https://user:password@extra@itambox.example.com:bad/api/",
+        "https://user@foo@itambox.example.com:bad/api/",
     ],
 )
 def test_url_sanitizer_malformed_fallback_removes_userinfo_for_any_scheme(url: str) -> None:

@@ -11,7 +11,7 @@ def test_public_exports_are_runtime_types_used_by_api_objects() -> None:
     assert pyitambox.Record is RuntimeRecord
     assert pyitambox.RecordSet is RuntimeRecordSet
 
-    collection_url = "https://itam.example.test/api/assets/assets/"
+    collection_url = "https://itambox.example.com/api/assets/assets/"
     detail_url = f"{collection_url}7/"
     with responses.RequestsMock() as mocked:
         mocked.add(responses.GET, detail_url, json={"id": 7, "name": "Laptop"}, status=200)
@@ -28,7 +28,7 @@ def test_public_exports_are_runtime_types_used_by_api_objects() -> None:
             status=200,
         )
         mocked.add(responses.POST, collection_url, json={"id": 8, "name": "Desk"}, status=201)
-        client = pyitambox.api("https://itam.example.test")
+        client = pyitambox.api("https://itambox.example.com")
 
         fetched = client.assets.assets.get(7)
         record_set = client.assets.assets.all()

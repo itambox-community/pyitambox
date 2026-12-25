@@ -15,10 +15,10 @@ Do not embed credentials in VCS URLs or commit them. A private Git credential he
 ```python
 from pyitambox import Api, api
 
-client = api("https://itam.example.test", token="opaque-token")
-assert client.base_url == "https://itam.example.test/api/"
+client = api("https://itambox.example.com", token="opaque-token")
+assert client.base_url == "https://itambox.example.com/api/"
 
-same_client_shape = Api("https://itam.example.test/api/")
+same_client_shape = Api("https://itambox.example.com/api/")
 ```
 
 The factory accepts `url`, an optional token, and keyword options for `session`, `timeout`, `pagination`, and `strict_filters`. A URL that already ends in `/api/` is not given a second API segment. URL subpaths are preserved, including subpaths that contain an earlier `/api/` segment. Query strings, fragments, and URL userinfo are rejected rather than concatenated into API request URLs. Request targets must remain within the configured API base path; encoded or literal path separators that could change resource routing are rejected before transport.
@@ -28,12 +28,12 @@ The factory accepts `url`, an optional token, and keyword options for `session`,
 ```python
 from pyitambox import Record, RecordSet, api
 
-client = api("https://itam.example.test")
+client = api("https://itambox.example.com")
 records = client.assets.assets.all()
 assert isinstance(records, RecordSet)
 ```
 
-The examples in this guide use a reserved `example.test` host and do not contact a server; requests happen only when a query, status, auth, or OpenAPI helper is invoked.
+The examples in this guide use a reserved `example.com` host and do not contact a server; requests happen only when a query, status, auth, or OpenAPI helper is invoked.
 
 ## Authentication, tenant binding, and least privilege
 
@@ -50,7 +50,7 @@ import os
 
 from pyitambox import api
 
-client = api("https://itam.example.test", token=os.environ["ITAMBOX_TOKEN"])
+client = api("https://itambox.example.com", token=os.environ["ITAMBOX_TOKEN"])
 ```
 
 The token is the tenant and permission boundary enforced by ITAMbox. The client does not add a made-up tenant header or select a tenant implicitly. Create separate service accounts where possible:
@@ -74,7 +74,7 @@ from pyitambox import api
 
 session = requests.Session()
 client = api(
-    "https://itam.example.test",
+    "https://itambox.example.com",
     token="opaque-token",
     session=session,
     timeout=10,
@@ -98,7 +98,7 @@ Strict filter validation is opt-in because it may fetch the authenticated OpenAP
 
 ```python
 client = api(
-    "https://itam.example.test",
+    "https://itambox.example.com",
     token="opaque-token",
     strict_filters=True,
 )

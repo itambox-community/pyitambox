@@ -9,7 +9,7 @@ import responses
 def test_record_save_patches_only_changes_with_etag_and_refreshes_record() -> None:
     from pyitambox import api
 
-    detail_url = "https://itam.example.test/api/assets/assets/7/"
+    detail_url = "https://itambox.example.com/api/assets/assets/7/"
     with responses.RequestsMock() as mocked:
         mocked.add(
             responses.GET,
@@ -25,7 +25,7 @@ def test_record_save_patches_only_changes_with_etag_and_refreshes_record() -> No
             headers={"ETag": 'W/"v2"'},
             status=200,
         )
-        client = api("https://itam.example.test", token="opaque-token")
+        client = api("https://itambox.example.com", token="opaque-token")
         record = client.assets.assets.get(7)
         record.status = "retired"
 
@@ -42,7 +42,7 @@ def test_record_save_patches_only_changes_with_etag_and_refreshes_record() -> No
 def test_record_save_without_changes_returns_false_without_request() -> None:
     from pyitambox import api
 
-    detail_url = "https://itam.example.test/api/assets/assets/7/"
+    detail_url = "https://itambox.example.com/api/assets/assets/7/"
     with responses.RequestsMock() as mocked:
         mocked.add(
             responses.GET,
@@ -51,7 +51,7 @@ def test_record_save_without_changes_returns_false_without_request() -> None:
             headers={"ETag": 'W/"v1"'},
             status=200,
         )
-        client = api("https://itam.example.test", token="opaque-token")
+        client = api("https://itambox.example.com", token="opaque-token")
         record = client.assets.assets.get(7)
 
         result = record.save()
@@ -65,7 +65,7 @@ def test_record_save_without_changes_returns_false_without_request() -> None:
 def test_list_origin_save_fetches_detail_etag_without_losing_local_changes() -> None:
     from pyitambox import api
 
-    collection_url = "https://itam.example.test/api/assets/assets/"
+    collection_url = "https://itambox.example.com/api/assets/assets/"
     detail_url = f"{collection_url}7/"
     with responses.RequestsMock() as mocked:
         mocked.add(
@@ -94,7 +94,7 @@ def test_list_origin_save_fetches_detail_etag_without_losing_local_changes() -> 
             headers={"ETag": 'W/"v2"'},
             status=200,
         )
-        client = api("https://itam.example.test", token="opaque-token")
+        client = api("https://itambox.example.com", token="opaque-token")
         record = next(client.assets.assets.all())
         record.status = "retired"
 
@@ -109,7 +109,7 @@ def test_list_origin_save_fetches_detail_etag_without_losing_local_changes() -> 
 def test_record_delete_uses_current_etag_and_accepts_no_content() -> None:
     from pyitambox import api
 
-    detail_url = "https://itam.example.test/api/assets/assets/7/"
+    detail_url = "https://itambox.example.com/api/assets/assets/7/"
     with responses.RequestsMock() as mocked:
         mocked.add(
             responses.GET,
@@ -119,7 +119,7 @@ def test_record_delete_uses_current_etag_and_accepts_no_content() -> None:
             status=200,
         )
         mocked.add(responses.DELETE, detail_url, status=204)
-        client = api("https://itam.example.test", token="opaque-token")
+        client = api("https://itambox.example.com", token="opaque-token")
         record = client.assets.assets.get(7)
 
         result = record.delete()
@@ -133,7 +133,7 @@ def test_record_save_exposes_current_etag_on_stale_precondition() -> None:
     from pyitambox import api
     from pyitambox.exceptions import PreconditionFailedError
 
-    detail_url = "https://itam.example.test/api/assets/assets/7/"
+    detail_url = "https://itambox.example.com/api/assets/assets/7/"
     with responses.RequestsMock() as mocked:
         mocked.add(
             responses.GET,
@@ -149,7 +149,7 @@ def test_record_save_exposes_current_etag_on_stale_precondition() -> None:
             headers={"ETag": 'W/"v3"'},
             status=412,
         )
-        client = api("https://itam.example.test", token="opaque-token")
+        client = api("https://itambox.example.com", token="opaque-token")
         record = client.assets.assets.get(7)
         record.status = "retired"
 
@@ -163,7 +163,7 @@ def test_record_delete_exposes_distinct_precondition_required_error() -> None:
     from pyitambox import api
     from pyitambox.exceptions import PreconditionRequiredError
 
-    detail_url = "https://itam.example.test/api/assets/assets/7/"
+    detail_url = "https://itambox.example.com/api/assets/assets/7/"
     with responses.RequestsMock() as mocked:
         mocked.add(
             responses.GET,
@@ -178,7 +178,7 @@ def test_record_delete_exposes_distinct_precondition_required_error() -> None:
             json={"detail": "missing if-match"},
             status=428,
         )
-        client = api("https://itam.example.test", token="opaque-token")
+        client = api("https://itambox.example.com", token="opaque-token")
         record = client.assets.assets.get(7)
 
         with pytest.raises(PreconditionRequiredError):
@@ -188,7 +188,7 @@ def test_record_delete_exposes_distinct_precondition_required_error() -> None:
 def test_endpoint_create_returns_record_from_post_response() -> None:
     from pyitambox import api
 
-    url = "https://itam.example.test/api/assets/assets/"
+    url = "https://itambox.example.com/api/assets/assets/"
     with responses.RequestsMock() as mocked:
         mocked.add(
             responses.POST,
@@ -197,7 +197,7 @@ def test_endpoint_create_returns_record_from_post_response() -> None:
             headers={"ETag": 'W/"v9"'},
             status=201,
         )
-        client = api("https://itam.example.test", token="opaque-token")
+        client = api("https://itambox.example.com", token="opaque-token")
 
         record = client.assets.assets.create(name="Desk")
         request = mocked.calls[0].request
@@ -211,7 +211,7 @@ def test_endpoint_create_returns_record_from_post_response() -> None:
 def test_endpoint_create_accepts_bulk_payload_and_returns_records() -> None:
     from pyitambox import api
 
-    url = "https://itam.example.test/api/assets/assets/"
+    url = "https://itambox.example.com/api/assets/assets/"
     payload = [{"name": "Desk"}, {"name": "Chair"}]
     with responses.RequestsMock() as mocked:
         mocked.add(
@@ -220,7 +220,7 @@ def test_endpoint_create_accepts_bulk_payload_and_returns_records() -> None:
             json=[{"id": 9, "name": "Desk"}, {"id": 10, "name": "Chair"}],
             status=201,
         )
-        client = api("https://itam.example.test", token="opaque-token")
+        client = api("https://itambox.example.com", token="opaque-token")
 
         records = client.assets.assets.create(payload)
         request = mocked.calls[0].request
@@ -232,7 +232,7 @@ def test_endpoint_create_accepts_bulk_payload_and_returns_records() -> None:
 def test_endpoint_bulk_update_sends_all_record_etags_and_changed_fields() -> None:
     from pyitambox import api
 
-    url = "https://itam.example.test/api/assets/assets/"
+    url = "https://itambox.example.com/api/assets/assets/"
     with responses.RequestsMock() as mocked:
         mocked.add(
             responses.PATCH,
@@ -241,7 +241,7 @@ def test_endpoint_bulk_update_sends_all_record_etags_and_changed_fields() -> Non
             headers={"ETag": 'W/"bulk"'},
             status=200,
         )
-        client = api("https://itam.example.test", token="opaque-token")
+        client = api("https://itambox.example.com", token="opaque-token")
         first = client.assets.assets.return_obj({"id": 1, "name": "Desk"}, etag='W/"v1"')
         second = client.assets.assets.return_obj({"id": 2, "name": "Chair"}, etag='W/"v2"')
         first.name = "Desk 2"
@@ -261,10 +261,10 @@ def test_endpoint_bulk_update_sends_all_record_etags_and_changed_fields() -> Non
 def test_endpoint_bulk_delete_sends_ids_and_all_record_etags() -> None:
     from pyitambox import api
 
-    url = "https://itam.example.test/api/assets/assets/"
+    url = "https://itambox.example.com/api/assets/assets/"
     with responses.RequestsMock() as mocked:
         mocked.add(responses.DELETE, url, status=204)
-        client = api("https://itam.example.test", token="opaque-token")
+        client = api("https://itambox.example.com", token="opaque-token")
         first = client.assets.assets.return_obj({"id": 1, "name": "Desk"}, etag='W/"v1"')
         second = client.assets.assets.return_obj({"id": 2, "name": "Chair"}, etag='W/"v2"')
 
@@ -281,10 +281,10 @@ def test_bulk_mutations_reject_missing_etags_before_network_io() -> None:
     from pyitambox.exceptions import ParameterValidationError
 
     with responses.RequestsMock() as mocked:
-        detail_url = "https://itam.example.test/api/assets/assets/1/"
+        detail_url = "https://itambox.example.com/api/assets/assets/1/"
         mocked.add(responses.GET, detail_url, json={"id": 1, "name": "Desk"}, status=200)
         mocked.add(responses.GET, detail_url, json={"id": 1, "name": "Desk"}, status=200)
-        client = api("https://itam.example.test", token="opaque-token")
+        client = api("https://itambox.example.com", token="opaque-token")
         record = client.assets.assets.return_obj({"id": 1, "name": "Desk"})
 
         with pytest.raises(ParameterValidationError, match="ETag"):
@@ -300,7 +300,7 @@ def test_bulk_mutations_reject_missing_etags_before_network_io() -> None:
 def test_record_set_update_delegates_cached_records_to_bulk_endpoint() -> None:
     from pyitambox import api
 
-    collection_url = "https://itam.example.test/api/assets/assets/"
+    collection_url = "https://itambox.example.com/api/assets/assets/"
     with responses.RequestsMock() as mocked:
         mocked.add(
             responses.GET,
@@ -335,7 +335,7 @@ def test_record_set_update_delegates_cached_records_to_bulk_endpoint() -> None:
             json=[{"id": 1, "name": "Desk 2"}, {"id": 2, "name": "Chair 2"}],
             status=200,
         )
-        client = api("https://itam.example.test", token="opaque-token")
+        client = api("https://itambox.example.com", token="opaque-token")
         record_set = client.assets.assets.all()
         records = list(record_set)
         records[0].name = "Desk 2"
@@ -351,7 +351,7 @@ def test_record_set_update_delegates_cached_records_to_bulk_endpoint() -> None:
 def test_record_set_delete_delegates_cached_records_to_bulk_endpoint() -> None:
     from pyitambox import api
 
-    collection_url = "https://itam.example.test/api/assets/assets/"
+    collection_url = "https://itambox.example.com/api/assets/assets/"
     with responses.RequestsMock() as mocked:
         mocked.add(
             responses.GET,
@@ -381,7 +381,7 @@ def test_record_set_delete_delegates_cached_records_to_bulk_endpoint() -> None:
             status=200,
         )
         mocked.add(responses.DELETE, collection_url, status=204)
-        client = api("https://itam.example.test", token="opaque-token")
+        client = api("https://itambox.example.com", token="opaque-token")
         record_set = client.assets.assets.all()
         list(record_set)
 

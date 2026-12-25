@@ -49,11 +49,11 @@ def test_api_normalizes_subpath_and_accepts_custom_session() -> None:
 
     session = requests.Session()
     client = pyitambox.api(
-        "https://itam.example.test/tenant/api/",
+        "https://itambox.example.com/tenant/api/",
         session=session,
     )
 
-    assert client.base_url == "https://itam.example.test/tenant/api/"
+    assert client.base_url == "https://itambox.example.com/tenant/api/"
     assert client.http_session is session
     assert client.timeout == 30
 
@@ -75,11 +75,11 @@ def test_api_sends_token_header_and_default_timeout() -> None:
             return response
 
     session = Session()
-    client = pyitambox.api("https://itam.example.test", token="opaque-token", session=session)  # type: ignore[arg-type]
+    client = pyitambox.api("https://itambox.example.com", token="opaque-token", session=session)  # type: ignore[arg-type]
 
     assert client.status() == {"ok": True}
     url, kwargs = session.calls[0]
-    assert url == "https://itam.example.test/api/status/"
+    assert url == "https://itambox.example.com/api/status/"
     assert kwargs["timeout"] == 30
     assert kwargs["headers"]["Authorization"] == "Token opaque-token"  # type: ignore[index]
 
@@ -90,11 +90,11 @@ def test_auth_check_uses_api_path_and_repr_redacts_token() -> None:
 
     responses.add(
         responses.GET,
-        "https://itam.example.test/api/auth-check/",
+        "https://itambox.example.com/api/auth-check/",
         json={"authenticated": True},
         status=200,
     )
-    client = pyitambox.api("https://itam.example.test", token="opaque-token")
+    client = pyitambox.api("https://itambox.example.com", token="opaque-token")
 
     assert client.auth_check() == {"authenticated": True}
     assert "opaque-token" not in repr(client)
@@ -108,11 +108,11 @@ def test_openapi_fetch_is_authenticated_and_cached_per_client() -> None:
     schema = {"openapi": "3.0.3", "paths": {}}
     responses.add(
         responses.GET,
-        "https://itam.example.test/api/schema/openapi.json",
+        "https://itambox.example.com/api/schema/openapi.json",
         json=schema,
         status=200,
     )
-    client = pyitambox.api("https://itam.example.test", token="opaque-token")
+    client = pyitambox.api("https://itambox.example.com", token="opaque-token")
 
     first = client.openapi()
     second = client.openapi()
@@ -127,6 +127,6 @@ def test_api_rejects_unsupported_pagination_and_non_positive_timeout() -> None:
     import pyitambox
 
     with raises(ValueError, match="pagination"):
-        pyitambox.api("https://itam.example.test", pagination="cursor")
+        pyitambox.api("https://itambox.example.com", pagination="cursor")
     with raises(ValueError, match="timeout"):
-        pyitambox.api("https://itam.example.test", timeout=0)
+        pyitambox.api("https://itambox.example.com", timeout=0)

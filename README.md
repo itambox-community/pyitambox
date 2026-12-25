@@ -20,12 +20,12 @@ Pin `<reviewed-commit>` to the full approved client source SHA, or to `v0.3.0rc1
 from pyitambox import api
 
 client = api(
-    "https://itam.example.test",
+    "https://itambox.example.com",
     token="opaque-token",
     timeout=15,
     pagination="keyset",
 )
-assert client.base_url == "https://itam.example.test/api/"
+assert client.base_url == "https://itambox.example.com/api/"
 ```
 
 The public `api()` factory and `Api` class normalize the base URL to the ITAMbox `/api/` segment. Built-in applications are available as attributes, and unknown application or endpoint names can be requested dynamically:
@@ -33,7 +33,7 @@ The public `api()` factory and `Api` class normalize the base URL to the ITAMbox
 ```python
 from pyitambox import Api
 
-client = Api("https://itam.example.test", token="opaque-token")
+client = Api("https://itambox.example.com", token="opaque-token")
 assets = client.assets.assets
 custom_endpoint = client.app("some-app").endpoint("some-resource")
 ```
@@ -60,7 +60,7 @@ import os
 from pyitambox import api
 
 client = api(
-    "https://itam.example.test",
+    "https://itambox.example.com",
     token=os.environ["ITAMBOX_TOKEN"],
 )
 ```

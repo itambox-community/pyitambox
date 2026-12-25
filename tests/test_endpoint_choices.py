@@ -6,7 +6,7 @@ import responses
 def test_choices_returns_post_field_choices_and_caches_options_response() -> None:
     from pyitambox import api
 
-    url = "https://itam.example.test/api/assets/assets/"
+    url = "https://itambox.example.com/api/assets/assets/"
     metadata = {
         "name": "Asset",
         "actions": {
@@ -24,7 +24,7 @@ def test_choices_returns_post_field_choices_and_caches_options_response() -> Non
     }
     with responses.RequestsMock() as mocked:
         mocked.add(responses.OPTIONS, url, json=metadata, status=200)
-        client = api("https://itam.example.test", token="opaque-token")
+        client = api("https://itambox.example.com", token="opaque-token")
 
         choices = client.assets.assets.choices()
         cached_choices = client.assets.assets.choices()
@@ -43,13 +43,13 @@ def test_choices_returns_post_field_choices_and_caches_options_response() -> Non
 def test_choices_uses_put_metadata_when_post_is_not_advertised() -> None:
     from pyitambox import api
 
-    url = "https://itam.example.test/api/assets/assets/"
+    url = "https://itambox.example.com/api/assets/assets/"
     metadata = {
         "actions": {"PUT": {"status": {"choices": [{"value": "active", "display_name": "Active"}]}}}
     }
     with responses.RequestsMock() as mocked:
         mocked.add(responses.OPTIONS, url, json=metadata, status=200)
-        client = api("https://itam.example.test", token="opaque-token")
+        client = api("https://itambox.example.com", token="opaque-token")
 
         choices = client.assets.assets.choices()
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 def test_record_supports_mapping_reads_and_safe_nested_parsing() -> None:
     from pyitambox import api
 
-    client = api("https://itam.example.test")
+    client = api("https://itambox.example.com")
     record = client.assets.assets.return_obj(
         {
             "id": 7,
@@ -12,7 +12,7 @@ def test_record_supports_mapping_reads_and_safe_nested_parsing() -> None:
             "owner": {
                 "id": 3,
                 "name": "Alex",
-                "url": "https://itam.example.test/api/users/users/3/",
+                "url": "https://itambox.example.com/api/users/users/3/",
             },
             "raw_json": {"id": "not-a-resource", "arbitrary": [1, 2]},
         }
@@ -25,7 +25,7 @@ def test_record_supports_mapping_reads_and_safe_nested_parsing() -> None:
     assert dict(record)["owner"] == {
         "id": 3,
         "name": "Alex",
-        "url": "https://itam.example.test/api/users/users/3/",
+        "url": "https://itambox.example.com/api/users/users/3/",
     }
     assert repr(record) == "Laptop"
 
@@ -33,7 +33,7 @@ def test_record_supports_mapping_reads_and_safe_nested_parsing() -> None:
 def test_record_updates_track_changes_and_serialize_nested_ids_safely() -> None:
     from pyitambox import api
 
-    client = api("https://itam.example.test")
+    client = api("https://itambox.example.com")
     record = client.assets.assets.return_obj(
         {
             "id": 7,
@@ -43,10 +43,10 @@ def test_record_updates_track_changes_and_serialize_nested_ids_safely() -> None:
             "owner": {
                 "id": 3,
                 "name": "Alex",
-                "url": "https://itam.example.test/api/users/users/3/",
+                "url": "https://itambox.example.com/api/users/users/3/",
             },
             "raw_json": {"arbitrary": [1, {"value": True}]},
-            "url": "https://itam.example.test/api/assets/assets/7/",
+            "url": "https://itambox.example.com/api/assets/assets/7/",
         }
     )
     record.description = "new"
