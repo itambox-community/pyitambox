@@ -93,7 +93,7 @@ See the focused guides:
 - [Pagination and counts](docs/pagination.md)
 - [Writes and ETags](docs/writes-and-etags.md)
 - [Security analysis and alert handling](docs/security.md)
-- [Guarded release preparation](docs/releasing.md)
+- [Guarded release preparation](docs/releasing.md) — reproducible builds, SBOM/provenance evidence, and clean-consumer bundle verification
 - [PyPI Trusted Publishing rehearsal and publication](docs/publishing.md)
 - [Documentation index](docs/index.md)
 

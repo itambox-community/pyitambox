@@ -23,6 +23,10 @@ name: Publish to PyPI
 permissions:
   contents: read
 
+env:
+  SOURCE_DATE_EPOCH: "1580601600"
+  TZ: UTC
+
 concurrency:
   group: guarded-release-${{ inputs.tag }}
   cancel-in-progress: false
@@ -136,7 +140,48 @@ jobs:
         env:
           MAIN_SHA: ${{ needs.validate.outputs.main_sha }}
         run: test "$(git -C tooling rev-parse HEAD)" = "$MAIN_SHA"
-      - name: Verify artifacts, write release notes, and generate checksums
+      - name: Verify the built distributions are reproducible from the validated source commit
+        env:
+          SOURCE_SHA: ${{ needs.validate.outputs.reviewed_source }}
+        run: |
+          python3 tooling/scripts/verify_reproducible_build.py \
+            --source-root . \
+            --source-sha "$SOURCE_SHA" \
+            --compare-dir dist \
+            --source-date-epoch "$SOURCE_DATE_EPOCH"
+      - name: Generate a CycloneDX SBOM bound to the validated source commit
+        env:
+          VERSION: ${{ needs.validate.outputs.version }}
+          TAG: ${{ needs.validate.outputs.tag }}
+          SOURCE_SHA: ${{ needs.validate.outputs.reviewed_source }}
+        run: |
+          python3 tooling/scripts/generate_sbom.py \
+            --root . \
+            --version "$VERSION" \
+            --tag "$TAG" \
+            --source-sha "$SOURCE_SHA" \
+            --source-date-epoch "$SOURCE_DATE_EPOCH" \
+            --output "release-bundle/pyitambox-$VERSION.cdx.json"
+      - name: Generate an unsigned in-toto SLSA provenance statement
+        env:
+          VERSION: ${{ needs.validate.outputs.version }}
+          TAG: ${{ needs.validate.outputs.tag }}
+          SOURCE_SHA: ${{ needs.validate.outputs.reviewed_source }}
+          MAIN_SHA: ${{ needs.validate.outputs.main_sha }}
+          BUILDER_ID: https://github.com/${{ github.repository }}/.github/workflows/publish-pypi.yml@refs/heads/main
+        run: |
+          python3 tooling/scripts/generate_provenance.py \
+            --artifact dist/*.whl \
+            --artifact dist/*.tar.gz \
+            --artifact "release-bundle/pyitambox-$VERSION.cdx.json" \
+            --version "$VERSION" \
+            --tag "$TAG" \
+            --source-sha "$SOURCE_SHA" \
+            --main-sha "$MAIN_SHA" \
+            --builder-id "$BUILDER_ID" \
+            --source-date-epoch "$SOURCE_DATE_EPOCH" \
+            --output "release-bundle/pyitambox-$VERSION.provenance.json"
+      - name: Verify artifacts and evidence, write release notes, and generate checksums
         env:
           VERSION: ${{ needs.validate.outputs.version }}
           SOURCE_SHA: ${{ needs.validate.outputs.reviewed_source }}
@@ -146,7 +191,22 @@ jobs:
             --bundle-dir release-bundle \
             --manifest release-bundle/release.json \
             --version "$VERSION" \
-            --source-sha "$SOURCE_SHA"
+            --source-sha "$SOURCE_SHA" \
+            --sbom "release-bundle/pyitambox-$VERSION.cdx.json" \
+            --provenance "release-bundle/pyitambox-$VERSION.provenance.json"
+      - name: Verify the release bundle as a clean consumer
+        env:
+          VERSION: ${{ needs.validate.outputs.version }}
+          TAG: ${{ needs.validate.outputs.tag }}
+          SOURCE_SHA: ${{ needs.validate.outputs.reviewed_source }}
+          BUILDER_ID: https://github.com/${{ github.repository }}/.github/workflows/publish-pypi.yml@refs/heads/main
+        run: |
+          python3 tooling/scripts/verify_release_bundle.py \
+            --bundle release-bundle \
+            --expected-source-sha "$SOURCE_SHA" \
+            --expected-tag "$TAG" \
+            --expected-version "$VERSION" \
+            --expected-builder-id "$BUILDER_ID"
       - name: Upload the revision-bound release bundle
         uses: actions/upload-artifact@v7
         with:

@@ -54,6 +54,7 @@ def test_ci_workflow_declares_python_matrix_and_quality_gates() -> None:
     build_commands = _commands(jobs["build"])
     assert "uv build" in build_commands
     assert "py.typed" in build_commands
+    assert "verify_reproducible_build.py" in build_commands
 
 
 def test_ci_workflow_uses_only_pinned_node24_action_majors() -> None:
@@ -109,12 +110,18 @@ def test_pypi_rehearsal_job_reaches_upload_boundary_without_publishing() -> None
         "--main-ref HEAD",
         "uv build",
         "uvx --from twine==7.0.0 twine check dist/*",
+        "scripts/verify_reproducible_build.py",
+        "scripts/generate_sbom.py",
+        "scripts/generate_provenance.py",
         "scripts/prepare_release_bundle.py",
         "scripts/check_publish_boundary.py",
+        "--sbom",
+        "--provenance",
         "--workflow .github/workflows/publish-pypi.yml",
         "--report rehearsal/pypi-boundary.json",
     ):
         assert fragment in commands
+    assert job["env"] == {"SOURCE_DATE_EPOCH": "1580601600", "TZ": "UTC"}
 
     raw = WORKFLOW.read_text(encoding="utf-8")
     assert "secrets." not in raw
@@ -139,3 +146,23 @@ def test_secret_scan_job_verifies_gitleaks_and_proves_fail_closed() -> None:
     assert "gitleaks accepted a planted secret" in commands
     assert "gitleaks echoed the planted secret" in commands
     assert "gitleaks detect --no-git --source . --config .gitleaks.toml" in commands
+
+
+def test_ci_build_pins_the_epoch_and_verifies_reproducibility() -> None:
+    job = _workflow()["jobs"]["build"]
+    build = next(step for step in job["steps"] if step["name"] == "Build distributions")
+    assert build["env"] == {"SOURCE_DATE_EPOCH": "1580601600", "TZ": "UTC"}
+    assert build["run"] == "uv build"
+
+    verify = next(
+        step
+        for step in job["steps"]
+        if step["name"] == "Verify the distributions are reproducible from the checked out commit"
+    )
+    assert verify["env"] == {"SOURCE_DATE_EPOCH": "1580601600", "TZ": "UTC"}
+    run = verify["run"]
+    assert "python3 scripts/verify_reproducible_build.py" in run
+    assert "--source-root ." in run
+    assert '--source-sha "$GITHUB_SHA"' in run
+    assert "--compare-dir dist" in run
+    assert '--source-date-epoch "$SOURCE_DATE_EPOCH"' in run

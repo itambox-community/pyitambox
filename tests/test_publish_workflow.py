@@ -122,8 +122,9 @@ def test_publish_workflow_builds_exact_reviewed_commit_with_trusted_tooling() ->
     build_checkout = _step(build, "Check out the exact reviewed commit")
     assert build_checkout["with"]["ref"] == "${{ needs.validate.outputs.reviewed_source }}"
     assert build_checkout["with"]["persist-credentials"] is False
-    assert "uv build" in _job_commands(build)
-    assert "uvx --from twine==7.0.0 twine check dist/*" in _job_commands(build)
+    build_commands = _job_commands(build)
+    assert "uv build" in build_commands
+    assert "uvx --from twine==7.0.0 twine check dist/*" in build_commands
     tooling_checkout = _step(build, "Check out trusted release tooling from main")
     assert tooling_checkout["with"] == {
         "ref": "main",
@@ -131,7 +132,20 @@ def test_publish_workflow_builds_exact_reviewed_commit_with_trusted_tooling() ->
         "fetch-depth": 0,
         "persist-credentials": False,
     }
-    assert "python3 tooling/scripts/prepare_release_bundle.py" in _job_commands(build)
+    assert _workflow()["env"] == {"SOURCE_DATE_EPOCH": "1580601600", "TZ": "UTC"}
+    assert "python3 tooling/scripts/verify_reproducible_build.py" in build_commands
+    assert "python3 tooling/scripts/generate_sbom.py" in build_commands
+    assert "python3 tooling/scripts/generate_provenance.py" in build_commands
+    assert "python3 tooling/scripts/prepare_release_bundle.py" in build_commands
+    assert '--sbom "release-bundle/pyitambox-$VERSION.cdx.json"' in build_commands
+    assert '--provenance "release-bundle/pyitambox-$VERSION.provenance.json"' in build_commands
+    assert "python3 tooling/scripts/verify_release_bundle.py" in build_commands
+    provenance = _step(build, "Generate an unsigned in-toto SLSA provenance statement")
+    assert (
+        provenance["env"]["BUILDER_ID"]
+        == "https://github.com/${{ github.repository }}/.github/workflows/"
+        "publish-pypi.yml@refs/heads/main"
+    )
 
     for job_name in ("validate", "build", "rehearsal"):
         for step in jobs[job_name]["steps"]:
@@ -232,6 +246,9 @@ def test_publishing_documentation_covers_mapping_rehearsal_and_separate_rollback
         "pypi-publish",
         "rehearsal",
         "SHA256SUMS",
+        "verify_release_bundle.py",
+        "generate_sbom.py",
+        "generate_provenance.py",
         "pending publisher",
         "Yank",
         "no long-lived",

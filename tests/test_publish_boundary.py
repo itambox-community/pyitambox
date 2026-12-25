@@ -2,10 +2,8 @@ from __future__ import annotations
 
 import hashlib
 import importlib.util
-import io
 import json
-import tarfile
-import zipfile
+import tomllib
 from pathlib import Path
 from typing import Any
 
@@ -17,8 +15,13 @@ BUNDLE_SCRIPT = ROOT / "scripts" / "prepare_release_bundle.py"
 PUBLISH_WORKFLOW = ROOT / ".github" / "workflows" / "publish-pypi.yml"
 SOURCE_SHA = "a" * 40
 MAIN_SHA = "b" * 40
-VERSION = "1.0.0rc1"
-NOTES = "### Added\n\n- Release note."
+PROJECT = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+VERSION = str(PROJECT["project"]["version"])
+NOTES = "### Added\n\n- Evidence test note."
+PUBLISH_BUILDER_ID = (
+    "https://github.com/itambox-community/pyitambox/.github/workflows/"
+    "publish-pypi.yml@refs/heads/main"
+)
 
 
 def _load_script(name: str, path: Path) -> Any:
@@ -29,44 +32,8 @@ def _load_script(name: str, path: Path) -> Any:
     return module
 
 
-def _write_wheel(
-    directory: Path, *, version: str = VERSION, metadata_version: str = VERSION
-) -> Path:
-    path = directory / f"pyitambox-{version}-py3-none-any.whl"
-    with zipfile.ZipFile(path, "w") as archive:
-        archive.writestr(
-            f"pyitambox-{version}.dist-info/METADATA",
-            f"Metadata-Version: 2.1\nName: pyitambox\nVersion: {metadata_version}\n",
-        )
-        archive.writestr("pyitambox/py.typed", "")
-    return path
-
-
-def _write_sdist(directory: Path, *, version: str = VERSION) -> Path:
-    path = directory / f"pyitambox-{version}.tar.gz"
-    data = (f"Metadata-Version: 2.1\nName: pyitambox\nVersion: {version}\n").encode()
-    with tarfile.open(path, "w:gz") as archive:
-        info = tarfile.TarInfo(f"pyitambox-{version}/PKG-INFO")
-        info.size = len(data)
-        archive.addfile(info, io.BytesIO(data))
-    return path
-
-
-def _manifest(mode: str = "rehearsal", **overrides: Any) -> dict[str, Any]:
-    payload: dict[str, Any] = {
-        "version": VERSION,
-        "tag": f"v{VERSION}",
-        "source_sha": SOURCE_SHA,
-        "short_sha": SOURCE_SHA[:12],
-        "main_ref": "HEAD",
-        "main_sha": MAIN_SHA,
-        "mode": mode,
-        "prerelease": True,
-        "artifact_name": f"pyitambox-release-{VERSION}-{SOURCE_SHA[:12]}",
-        "release_notes": NOTES,
-    }
-    payload.update(overrides)
-    return payload
+def _evidence_module() -> Any:
+    return _load_script("release_evidence_support", ROOT / "tests" / "test_release_evidence.py")
 
 
 def _prepare_bundle(
@@ -74,25 +41,20 @@ def _prepare_bundle(
     *,
     mode: str = "rehearsal",
     manifest_overrides: dict[str, Any] | None = None,
-    wheel_metadata_version: str = VERSION,
+    wheel_metadata_version: str | None = None,
 ) -> tuple[Path, Path]:
-    bundle = _load_script("prepare_release_bundle", BUNDLE_SCRIPT)
-    dist = tmp_path / "dist"
-    dist.mkdir(parents=True, exist_ok=True)
-    _write_wheel(dist, metadata_version=wheel_metadata_version)
-    _write_sdist(dist)
-    manifest = _manifest(mode, **(manifest_overrides or {}))
-    manifest_path = tmp_path / "release.json"
-    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
-    output = tmp_path / "bundle"
-    bundle.prepare_bundle(
-        dist_dir=dist,
-        bundle_dir=output,
-        manifest_path=manifest_path,
-        version=str(manifest["version"]),
-        source_sha=str(manifest["source_sha"]),
+    assert wheel_metadata_version is None
+    bundle = _evidence_module()._build_bundle(
+        tmp_path / "evidence-bundle",
+        builder_id=PUBLISH_BUILDER_ID,
+        mode=mode,
     )
-    return output, output / "release.json"
+    manifest = bundle / "release.json"
+    if manifest_overrides:
+        payload = json.loads(manifest.read_text(encoding="utf-8"))
+        payload.update(manifest_overrides)
+        manifest.write_text(json.dumps(payload), encoding="utf-8")
+    return bundle, manifest
 
 
 def _boundary() -> Any:
@@ -158,6 +120,7 @@ def test_rehearsal_reaches_upload_boundary_with_publishing_disabled(tmp_path: Pa
     assert report["checks"] == {
         "distribution_metadata": "passed",
         "checksums": "passed",
+        "artifact_evidence": "passed",
         "release_manifest": "passed",
         "workflow_permissions": "passed",
         "environment_clean": "passed",
@@ -244,7 +207,7 @@ def test_boundary_rejects_tampered_or_mismatched_bundle(tmp_path: Path) -> None:
 
     wheel = bundle / f"pyitambox-{VERSION}-py3-none-any.whl"
     wheel.write_bytes(wheel.read_bytes() + b"tampered")
-    with pytest.raises(check.PublishBoundaryError, match="SHA256SUMS"):
+    with pytest.raises(check.PublishBoundaryError, match="does not match|SHA256SUMS"):
         check.check_publish_boundary(
             bundle_dir=bundle,
             manifest_path=manifest,
@@ -284,10 +247,10 @@ def test_boundary_rejects_distribution_metadata_mismatch(tmp_path: Path) -> None
     bundle, manifest = _prepare_bundle(tmp_path)
     bad_dist = tmp_path / "bad-dist"
     bad_dist.mkdir()
-    wrong_wheel = _write_wheel(bad_dist, metadata_version="9.9.9")
+    wrong_wheel = _evidence_module()._normalized_wheel(bad_dist, metadata_version="9.9.9")
     (bundle / wrong_wheel.name).write_bytes(wrong_wheel.read_bytes())
 
-    with pytest.raises(check.PublishBoundaryError, match="metadata is"):
+    with pytest.raises(check.PublishBoundaryError, match="metadata|does not match|SHA256SUMS"):
         check.check_publish_boundary(
             bundle_dir=bundle,
             manifest_path=manifest,

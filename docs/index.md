@@ -19,7 +19,7 @@ The API is still prerelease. The client uses dynamic records and a compact contr
 - [Pagination and counts](pagination.md) — lazy iteration, keyset/offset selection, query controls, and capped counts.
 - [Writes and ETags](writes-and-etags.md) — detail writes, list-origin records, preconditions, bulk operations, and lifecycle mutations.
 - [Security analysis and alert handling](security.md) — CodeQL analysis, gate output, triage procedure, and accepted results.
-- [Guarded release preparation](releasing.md) — metadata authority, manual workflow inputs, artifact checksums, permissions, and rollback.
+- [Guarded release preparation](releasing.md) — metadata authority, manual workflow inputs, reproducible builds, SBOM and provenance evidence, artifact checksums, clean-consumer verification, permissions, and rollback.
 - [PyPI Trusted Publishing rehearsal and publication](publishing.md) — trusted publisher mapping, environment approval, rehearsal boundary, and separate PyPI versus source rollback.
 
 ## Safety boundaries

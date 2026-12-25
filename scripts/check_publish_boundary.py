@@ -22,7 +22,7 @@ _SCRIPT_DIR = str(Path(__file__).resolve().parent)
 if _SCRIPT_DIR not in sys.path:
     sys.path.insert(0, _SCRIPT_DIR)
 
-from prepare_release_bundle import verify_sdist, verify_wheel  # noqa: E402
+from verify_release_bundle import verify_bundle  # noqa: E402
 
 PACKAGE_NAME = "pyitambox"
 PYPI_PROJECT_NAME = "pyitambox"
@@ -30,6 +30,10 @@ GITHUB_OWNER = "itambox-community"
 GITHUB_REPOSITORY = "pyitambox"
 PUBLISH_WORKFLOW_NAME = "publish-pypi.yml"
 PUBLISH_WORKFLOW_PATH = f".github/workflows/{PUBLISH_WORKFLOW_NAME}"
+PUBLISH_BUILDER_ID = (
+    f"https://github.com/{GITHUB_OWNER}/{GITHUB_REPOSITORY}/.github/workflows/"
+    "publish-pypi.yml@refs/heads/main"
+)
 PUBLISH_ENVIRONMENT = "pypi"
 PYPI_UPLOAD_URL = "https://upload.pypi.org/legacy/"
 OIDC_AUDIENCE = "pypi"
@@ -76,6 +80,9 @@ REQUIRED_WORKFLOW_FRAGMENTS = (
     "verify-metadata: true",
     "skip-existing: false",
     PUBLISH_ACTION,
+    "scripts/generate_sbom.py",
+    "scripts/generate_provenance.py",
+    "scripts/verify_release_bundle.py",
 )
 
 FORBIDDEN_WORKFLOW_FRAGMENTS = (
@@ -149,9 +156,13 @@ def _verify_bundle(bundle_dir: Path, manifest: dict[str, Any]) -> list[dict[str,
     version = manifest["version"]
     wheel_name = f"{PACKAGE_NAME}-{version}-py3-none-any.whl"
     sdist_name = f"{PACKAGE_NAME}-{version}.tar.gz"
+    sbom_name = f"{PACKAGE_NAME}-{version}.cdx.json"
+    provenance_name = f"{PACKAGE_NAME}-{version}.provenance.json"
     expected_names = {
         wheel_name,
         sdist_name,
+        sbom_name,
+        provenance_name,
         "release.json",
         "release-notes.md",
         "SHA256SUMS",
@@ -166,43 +177,34 @@ def _verify_bundle(bundle_dir: Path, manifest: dict[str, Any]) -> list[dict[str,
             f"release bundle contents mismatch; missing={missing}, extra={extra}"
         )
 
-    wheel = bundle_dir / wheel_name
-    sdist = bundle_dir / sdist_name
-    try:
-        verify_wheel(wheel, version)
-        verify_sdist(sdist, version)
-    except ValueError as exc:
-        raise PublishBoundaryError(str(exc)) from exc
-
     try:
         bundled_manifest: Any = json.loads(
             (bundle_dir / "release.json").read_text(encoding="utf-8")
         )
     except (OSError, json.JSONDecodeError) as exc:
         raise PublishBoundaryError(f"cannot read bundled release manifest: {exc}") from exc
-    if bundled_manifest != manifest:
+    if not isinstance(bundled_manifest, dict) or any(
+        bundled_manifest.get(key) != value for key, value in manifest.items() if key != "artifacts"
+    ):
         raise PublishBoundaryError("bundled release.json does not match the validated manifest")
 
-    expected_notes = manifest["release_notes"].rstrip() + "\n"
-    if (bundle_dir / "release-notes.md").read_text(encoding="utf-8") != expected_notes:
-        raise PublishBoundaryError("bundled release-notes.md does not match the manifest notes")
-
-    artifacts = sorted((wheel, sdist), key=lambda path: path.name)
-    expected_hashes = {path.name: _sha256(path) for path in artifacts}
     try:
-        checksum_lines = (bundle_dir / "SHA256SUMS").read_text(encoding="utf-8").splitlines()
-    except OSError as exc:
-        raise PublishBoundaryError(f"cannot read SHA256SUMS: {exc}") from exc
-    parsed: list[tuple[str, str]] = []
-    for line in checksum_lines:
-        match = CHECKSUM_LINE.fullmatch(line)
-        if match is None:
-            raise PublishBoundaryError(f"malformed SHA256SUMS line: {line!r}")
-        parsed.append((match.group(2), match.group(1)))
-    if parsed != [(path.name, expected_hashes[path.name]) for path in artifacts]:
-        raise PublishBoundaryError("SHA256SUMS does not match the bundled distributions")
+        summary = verify_bundle(
+            bundle_dir,
+            expected_source_sha=manifest["source_sha"],
+            expected_tag=manifest["tag"],
+            expected_version=version,
+            expected_builder_id=PUBLISH_BUILDER_ID,
+        )
+    except ValueError as exc:
+        raise PublishBoundaryError(str(exc)) from exc
 
-    return [{"filename": path.name, "sha256": expected_hashes[path.name]} for path in artifacts]
+    artifact_records = summary["artifacts"]
+    distributions = [artifact_records[wheel_name], artifact_records[sdist_name]]
+    return [
+        {"filename": str(record["name"]), "sha256": str(record["sha256"])}
+        for record in sorted(distributions, key=lambda record: str(record["name"]))
+    ]
 
 
 def _verify_workflow(workflow_path: Path) -> dict[str, Any]:
@@ -320,6 +322,7 @@ def check_publish_boundary(
         "checks": {
             "distribution_metadata": "passed",
             "checksums": "passed",
+            "artifact_evidence": "passed",
             "release_manifest": "passed",
             "workflow_permissions": "passed",
             "environment_clean": "passed",

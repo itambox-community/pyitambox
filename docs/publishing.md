@@ -107,9 +107,17 @@ Both modes run the same `validate` and `build` jobs:
 - Validate commit ancestry on `main`, version consistency across `pyproject.toml`,
   `src/pyitambox/__init__.py`, `CHANGELOG.md`, and the tag, using
   `scripts/validate_release.py`.
-- Check out the exact validated commit, verify its SHA, build the wheel and sdist with `uv build`,
-  run `twine check`, verify distribution metadata and `py.typed`, and assemble the checksummed
-  bundle with `scripts/prepare_release_bundle.py` from a trusted `main` tooling checkout.
+- Check out the exact validated commit, verify its SHA, build the wheel and sdist with `uv build`
+  under the pinned `SOURCE_DATE_EPOCH=1580601600` and `TZ=UTC`, run `twine check`, and verify
+  reproducibility with `scripts/verify_reproducible_build.py`, as described in
+  [Releasing](releasing.md).
+- Generate the deterministic CycloneDX 1.6 SBOM (`scripts/generate_sbom.py`) and the unsigned
+  in-toto/SLSA provenance statement (`scripts/generate_provenance.py`) bound to the exact source
+  commit, then verify metadata and evidence and assemble the seven-file checksummed bundle with
+  `scripts/prepare_release_bundle.py` from a trusted `main` tooling checkout.
+- Verify the assembled bundle as a clean consumer with `scripts/verify_release_bundle.py` using
+  the builder ID for `.github/workflows/publish-pypi.yml@refs/heads/main` before it is uploaded as a
+  workflow artifact.
 
 Mode-specific behavior:
 
@@ -135,8 +143,12 @@ never invokes an uploader. It verifies, and records in a JSON report:
 
 - the release manifest matches the requested mode, version, tag, full source SHA, main SHA, and
   release notes;
-- the bundle contains exactly the expected wheel, sdist, `release.json`, `release-notes.md`, and
-  `SHA256SUMS`, with matching metadata, `py.typed`, and sorted SHA-256 checksums;
+- the bundle contains exactly the expected wheel, sdist, `pyitambox-<version>.cdx.json` SBOM,
+  `pyitambox-<version>.provenance.json` provenance statement, `release.json`, `release-notes.md`,
+  and `SHA256SUMS`, with matching metadata, `py.typed`, normalized distribution timestamps,
+  sorted SHA-256 checksums, and the complete evidence verification performed by
+  `scripts/verify_release_bundle.py` (SBOM identity and dependency graph, unsigned provenance
+  identity, subjects, source commit, main commit, and builder ID);
 - the publish workflow declares exactly one `environment` named `pypi`, grants `id-token: write`
   exactly once inside the `publish` job, pins the upload action, uses the default PyPI endpoint, and
   contains no `secrets.`, password, long-lived token variable, or unsafe trigger;
@@ -151,9 +163,10 @@ upload action.
 
 The CI job `PyPI Trusted Publishing rehearsal` runs this rehearsal on every push and pull request
 against the latest annotated release tag. It validates the tagged commit with `--main-ref HEAD`,
-builds from that exact commit, prepares the bundle, runs the boundary check, and uploads the report
-artifact for 7 days. This provides repeatable log evidence that the workflow path reaches the upload
-boundary without crossing it.
+builds reproducibly from that exact commit, generates the SBOM and provenance evidence, prepares the
+seven-file bundle, runs the boundary check, and uploads the report artifact for 7 days. This
+provides repeatable log evidence that the workflow path reaches the upload boundary without
+crossing it.
 
 To run the same rehearsal locally:
 
@@ -168,14 +181,35 @@ uv run --frozen python scripts/validate_release.py \
   --source-sha "$SOURCE_SHA" --tag "$TAG" --mode rehearsal --main-ref HEAD \
   --manifest rehearsal/release.json
 git archive "$SOURCE_SHA" | tar -x -C rehearsal/source
-(cd rehearsal/source && uv sync --locked --all-groups && uv build && \
+(cd rehearsal/source && SOURCE_DATE_EPOCH=1580601600 TZ=UTC \
+  uv sync --locked --all-groups && SOURCE_DATE_EPOCH=1580601600 TZ=UTC uv build && \
   uvx --from twine==7.0.0 twine check dist/*)
+SOURCE_DATE_EPOCH=1580601600 TZ=UTC \
+python3 scripts/verify_reproducible_build.py \
+  --source-root rehearsal/source --source-sha "$SOURCE_SHA" \
+  --compare-dir rehearsal/source/dist --source-date-epoch 1580601600
+mkdir -p rehearsal/release-bundle
+python3 scripts/generate_sbom.py \
+  --root rehearsal/source --version "$VERSION" --tag "$TAG" \
+  --source-sha "$SOURCE_SHA" --source-date-epoch 1580601600 \
+  --output "rehearsal/release-bundle/pyitambox-$VERSION.cdx.json"
+python3 scripts/generate_provenance.py \
+  --artifact rehearsal/source/dist/*.whl \
+  --artifact rehearsal/source/dist/*.tar.gz \
+  --artifact "rehearsal/release-bundle/pyitambox-$VERSION.cdx.json" \
+  --version "$VERSION" --tag "$TAG" --source-sha "$SOURCE_SHA" \
+  --main-sha "$(python3 -c 'import json; print(json.load(open("rehearsal/release.json"))["main_sha"])')" \
+  --builder-id "https://github.com/itambox-community/pyitambox/.github/workflows/publish-pypi.yml@refs/heads/main" \
+  --source-date-epoch 1580601600 \
+  --output "rehearsal/release-bundle/pyitambox-$VERSION.provenance.json"
 python3 scripts/prepare_release_bundle.py \
   --dist-dir rehearsal/source/dist \
   --bundle-dir rehearsal/release-bundle \
   --manifest rehearsal/release.json \
   --version "$VERSION" \
-  --source-sha "$SOURCE_SHA"
+  --source-sha "$SOURCE_SHA" \
+  --sbom "rehearsal/release-bundle/pyitambox-$VERSION.cdx.json" \
+  --provenance "rehearsal/release-bundle/pyitambox-$VERSION.provenance.json"
 python3 scripts/check_publish_boundary.py \
   --bundle-dir rehearsal/release-bundle \
   --manifest rehearsal/release-bundle/release.json \
