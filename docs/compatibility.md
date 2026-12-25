@@ -2,7 +2,7 @@
 
 ## Immutable client and server identities
 
-`pyitambox` `1.0.0rc1` uses the immutable client identity `v1.0.0rc1`, recorded by its annotated tag and prerelease GitHub Release at the approved source commit with its complete client source SHA. Install that tag or a reviewed full commit SHA; a package version without the tag/SHA pair is not a supported release identity.
+`pyitambox` `0.3.0rc2` uses the immutable client identity `v0.3.0rc2`, recorded by its annotated tag and prerelease GitHub Release at the approved source commit with its complete client source SHA. Install that tag or a reviewed full commit SHA; a package version without the tag/SHA pair is not a supported release identity.
 
 The client targets exactly ITAMbox `1.3.0`, source revision:
 

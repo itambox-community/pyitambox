@@ -2,17 +2,17 @@
 
 `pyitambox` is a synchronous Python 3.12+ REST client for ITAMbox.
 
-This project is `1.0.0rc1` and **not published on PyPI**. Its immutable client release identity is `v1.0.0rc1`, recorded by the annotated tag and prerelease GitHub Release at the approved client source SHA. It targets exactly ITAMbox `1.3.0` at API/OpenAPI source revision `21ce9213fc4d6277c4d84c13ee1470ac9fc178c2`. The client is intentionally dynamic: records follow the API response instead of shipping generated schema models. See [docs/compatibility.md](docs/compatibility.md) for the full support statement, including supported, conditional, and deferred surfaces.
+This project is `0.3.0rc2` and **not published on PyPI**. Its immutable client release identity is `v0.3.0rc2`, recorded by the annotated tag and prerelease GitHub Release at the approved client source SHA. It targets exactly ITAMbox `1.3.0` at API/OpenAPI source revision `21ce9213fc4d6277c4d84c13ee1470ac9fc178c2`. The client is intentionally dynamic: records follow the API response instead of shipping generated schema models. See [docs/compatibility.md](docs/compatibility.md) for the full support statement, including supported, conditional, and deferred surfaces.
 
 ## Installation
 
-The only supported installation path today is Git — there is no PyPI release. Install a reviewed commit or the `v1.0.0rc1` release tag from the repository, for example over SSH:
+The only supported installation path today is Git — there is no PyPI release. Install a reviewed commit or the `v0.3.0rc2` release tag from the repository, for example over SSH:
 
 ```bash
 python -m pip install "git+ssh://git@github.com/itambox-community/pyitambox.git@<reviewed-commit>"
 ```
 
-Pin `<reviewed-commit>` to the full approved client source SHA or to `v1.0.0rc1`, not a branch name, so the installed client's contract pin matches a known state. Do not put an access token in a shell history, URL, README, issue, or source file. Use your normal Git credential and SSH-key controls.
+Pin `<reviewed-commit>` to the full approved client source SHA or to `v0.3.0rc2`, not a branch name, so the installed client's contract pin matches a known state. Do not put an access token in a shell history, URL, README, issue, or source file. Use your normal Git credential and SSH-key controls.
 
 ## Public factory and client construction
 
