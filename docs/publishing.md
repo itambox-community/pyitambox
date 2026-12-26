@@ -2,9 +2,10 @@
 
 pyitambox is **not published on PyPI**. No PyPI project exists for `pyitambox`, no upload has been
 performed, and no PyPI API token is stored in this repository or its GitHub configuration. This
-guide defines the least-secret publication path prepared by issue #11: a dedicated workflow that
-can reach the upload boundary in a rehearsal that cannot publish, and that uploads only through
-PyPI Trusted Publishing after explicit approval.
+guide defines the least-secret publication path tracked in
+[issue #6](https://github.com/itambox-community/pyitambox/issues/6), the v1.0.0-rc.1 Release
+Candidate roadmap: a dedicated workflow that can reach the upload boundary in a rehearsal that
+cannot publish, and that uploads only through PyPI Trusted Publishing after explicit approval.
 
 ## Publication path at a glance
 

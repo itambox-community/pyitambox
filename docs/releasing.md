@@ -1,6 +1,6 @@
 # Guarded release preparation
 
-`.github/workflows/release.yml` prepares a pyitambox release candidate only when a maintainer manually dispatches it from `main` with an exact reviewed commit. It never runs on a branch push, never creates or pushes a tag, never publishes a GitHub Release on its own, and never uploads to PyPI. This implements the release workflow design in issue #10 and the reproducible-artifact, checksum, SBOM, and provenance requirements in issue #12. PyPI publication is isolated in `.github/workflows/publish-pypi.yml` and documented in [Publishing](publishing.md).
+`.github/workflows/release.yml` prepares a pyitambox release candidate only when a maintainer manually dispatches it from `main` with an exact reviewed commit. It never runs on a branch push, never creates or pushes a tag, never publishes a GitHub Release on its own, and never uploads to PyPI. This implements the guarded release workflow and the reproducible-artifact, checksum, SBOM, and provenance requirements tracked in [issue #6](https://github.com/itambox-community/pyitambox/issues/6), the v1.0.0-rc.1 Release Candidate roadmap. PyPI publication is isolated in `.github/workflows/publish-pypi.yml` and documented in [Publishing](publishing.md).
 
 ## Metadata authority
 
@@ -60,7 +60,7 @@ Branch protection or repository rulesets on `main` are the enforcement layer for
 checks. As of 2026-12-26 no classic branch protection is configured, and the active
 `main-protection` repository ruleset requires one approving pull-request review, the required
 status checks listed above with strict up-to-date evaluation, resolved review conversations, and
-squash merges. The workflow itself cannot query that gate from inside a run, so the maintainer must
+squash merges. The workflow itself does not query that gate from inside a run, so the maintainer must
 still verify every required check run on the exact commit SHA before dispatch. The workflow
 enforces the commit identity, metadata, and permission boundaries it can prove from the repository
 and Git history.
