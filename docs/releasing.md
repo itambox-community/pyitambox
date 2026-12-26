@@ -12,7 +12,7 @@ Every release run is bound to one commit, one version, and one tag:
 | Tag | Derived from the version | Must equal `v<version>` exactly, for example `v1.0.0rc2`. |
 | Source | `source_sha` workflow input | Must be the full 40-character lowercase hexadecimal commit SHA. Branch names, tags, abbreviations, and shallow references are rejected. |
 | Review | `main` history at validation time | The source commit must exist as a commit object and be an ancestor of `main`. A commit that exists only on an unmerged branch is rejected. |
-| Changelog | `CHANGELOG.md` at the exact source commit | Must contain exactly one non-empty section headed `## [<version>] - YYYY-MM-DD` or `## [<version>] - Unreleased`. The section body becomes the draft release notes. |
+| Changelog | `CHANGELOG.md` at the exact source commit | Must contain exactly one non-empty section headed `## [<version>] - YYYY-MM-DD` or `## [<version>] - Unreleased`. The section body, extended with a generated `### Release source` block that records the release tag and the full 40-character client source SHA, becomes the draft release notes and GitHub Release body. |
 | Existing tag | `refs/tags/<tag>` when present | Must be an annotated tag object whose peeled commit is exactly `source_sha`. A lightweight tag or a tag pointing at another commit is rejected. |
 | Evidence | Built distributions, validated manifest, and trusted tooling from `main` | The build job binds the wheel, sdist, CycloneDX SBOM, and unsigned in-toto provenance statement to `source_sha` and `main_sha`, records sizes and SHA-256 digests in `release.json`, and checksums every bundle file in `SHA256SUMS`. |
 
@@ -77,7 +77,7 @@ The `Guarded release` workflow is triggered only by `workflow_dispatch` and must
 Modes:
 
 - **`rehearsal`** validates the metadata, builds the wheel and sdist from the exact validated commit, runs `twine check`, verifies reproducibility, generates the SBOM and unsigned provenance statement, verifies the built distribution metadata, writes release notes and checksums, verifies the assembled bundle as a clean consumer, and uploads revision-bound workflow artifacts retained for 7 days. It creates no GitHub Release, tag, PyPI upload, or other external write.
-- **`draft-release`** runs the same validation, build, evidence, and verification, then additionally creates one **draft** GitHub Release for the validated tag targeting the exact `source_sha`, with the changelog-derived notes and all seven bundle files attached: wheel, sdist, CycloneDX SBOM, provenance statement, `release.json`, `release-notes.md`, and `SHA256SUMS`. For PEP 440 prerelease versions (`a`, `b`, `rc`, or `.dev`) the draft is also marked prerelease. The job refuses to run when any release or draft already exists for the tag, and it never publishes the draft, pushes a tag, or uploads to PyPI.
+- **`draft-release`** runs the same validation, build, evidence, and verification, then additionally creates one **draft** GitHub Release for the validated tag targeting the exact `source_sha`, with the changelog-derived notes extended with the full client source SHA and all seven bundle files attached: wheel, sdist, CycloneDX SBOM, provenance statement, `release.json`, `release-notes.md`, and `SHA256SUMS`. For PEP 440 prerelease versions (`a`, `b`, `rc`, or `.dev`) the draft is also marked prerelease. The job refuses to run when any release or draft already exists for the tag, and it never publishes the draft, pushes a tag, or uploads to PyPI.
 
 The workflow declares a top-level `concurrency` group keyed by the requested tag with `cancel-in-progress: false`. Runs for the same tag are serialized, so two dispatches cannot both pass the existing-release guard and race to create a draft for one tag; a later dispatch waits for the earlier run to finish and then observes its result.
 
@@ -103,7 +103,7 @@ The bundle contains exactly seven files:
 - `pyitambox-<version>.cdx.json` (CycloneDX 1.6 SBOM)
 - `pyitambox-<version>.provenance.json` (unsigned in-toto/SLSA v1 statement)
 - `release.json`: the validated manifest extended with `repository`, `source_date_epoch`, and `artifacts` entries `{name, kind, sha256, size}` sorted by filename. `kind` is one of `wheel`, `sdist`, `sbom`, `provenance`.
-- `release-notes.md`: the changelog-derived notes.
+- `release-notes.md`: the changelog-derived notes extended with the `### Release source` block recording the release tag and full client source SHA. `scripts/prepare_release_bundle.py` fails closed if the full source SHA is missing.
 - `SHA256SUMS`: one `<sha256>  <filename>` line per file, sorted by filename, covering the other six bundle files with LF line endings. Verify a downloaded bundle with `cd <bundle> && sha256sum -c SHA256SUMS`.
 
 Two workflow artifacts are produced, both retained for 7 days:
@@ -144,7 +144,7 @@ python3 verify_release_bundle.py \
   --expected-builder-id https://github.com/itambox-community/pyitambox/.github/workflows/release.yml@refs/heads/main
 ```
 
-The verifier fails closed (exit code 1) unless all of the following hold: the directory contains exactly the seven expected files; `SHA256SUMS` is well formed, sorted, and matches every file; `release.json` records the expected source commit, tag, version, repository, pinned epoch, valid prerelease flag, artifact sizes, and digests; the wheel and sdist carry the expected `Name`, `Version`, and normalized timestamps/ownership; the wheel includes `py.typed`; the SBOM matches the deterministic serial, metadata properties, sorted component graph, and wheel direct dependencies; the provenance subjects match the actual wheel, sdist, and SBOM digests, with the expected source commit, main commit, tag, version, builder ID, and unsigned marker; and `release-notes.md` matches `release.json`. Omit `--expected-tag` or `--expected-version` only when they should be derived from the manifest. `--expected-builder-id` defaults to the workflow builder ID shown above.
+The verifier fails closed (exit code 1) unless all of the following hold: the directory contains exactly the seven expected files; `SHA256SUMS` is well formed, sorted, and matches every file; `release.json` records the expected source commit, tag, version, repository, pinned epoch, valid prerelease flag, artifact sizes, and digests; the wheel and sdist carry the expected `Name`, `Version`, and normalized timestamps/ownership; the wheel includes `py.typed`; the SBOM matches the deterministic serial, metadata properties, sorted component graph, and wheel direct dependencies; the provenance subjects match the actual wheel, sdist, and SBOM digests, with the expected source commit, main commit, tag, version, builder ID, and unsigned marker; and `release-notes.md` matches `release.json` and records the full release source SHA. Omit `--expected-tag` or `--expected-version` only when they should be derived from the manifest. `--expected-builder-id` defaults to the workflow builder ID shown above.
 
 ## Permissions
 

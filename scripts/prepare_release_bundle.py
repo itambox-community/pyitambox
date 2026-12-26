@@ -315,6 +315,8 @@ def prepare_bundle(
     notes = manifest.get("release_notes")
     if not isinstance(notes, str) or not notes.strip():
         raise ReleaseBundleError("release manifest has no release notes")
+    if source_sha not in notes:
+        raise ReleaseBundleError("release notes must record the full source SHA")
 
     wheels = sorted(dist_dir.glob("*.whl"))
     sdists = sorted(dist_dir.glob("*.tar.gz"))
