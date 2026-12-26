@@ -57,12 +57,13 @@ Before dispatching a release run, the exact `source_sha` must have all mandatory
 - `CodeQL (python)` and `CodeQL (actions)`.
 
 Branch protection or repository rulesets on `main` are the enforcement layer for required status
-checks, but neither is configured as of 2026-12-25: this private repository is on the GitHub Free
-plan, and the branch-protection and rulesets APIs return HTTP 403. Because the workflow itself
-cannot query that gate, the maintainer must verify every required check run on the exact commit SHA
-before dispatch. Enabling branch protection or a ruleset on `main` that requires these checks is a
-precondition for making the repository public. The workflow enforces the commit identity, metadata,
-and permission boundaries it can prove from the repository and Git history.
+checks, but neither is configured as of 2026-12-26: this public repository is on the GitHub Free
+plan, the branch-protection API reports that `main` is not protected, and the rulesets API returns
+an empty list. Because the workflow itself cannot query that gate, the maintainer must verify every
+required check run on the exact commit SHA before dispatch. Configuring branch protection or a
+ruleset on `main` that requires these checks remains a recommended follow-up repository setting.
+The workflow enforces the commit identity, metadata, and permission boundaries it can prove from the
+repository and Git history.
 
 ## Workflow inputs and modes
 
