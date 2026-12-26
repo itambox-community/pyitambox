@@ -34,6 +34,14 @@ def _is_prerelease(version: str) -> bool:
     return bool(re.search(r"(?:a|b|rc)[0-9]+|\.dev[0-9]+", version.split("+", 1)[0]))
 
 
+def _release_notes(source_sha: str = SOURCE_SHA) -> str:
+    return (
+        "### Added\n\n- Evidence test note.\n\n"
+        "### Release source\n\n"
+        f"- Client source SHA: `{source_sha}`"
+    )
+
+
 def _load_script(name: str) -> Any:
     filename = {
         "sbom": "generate_sbom.py",
@@ -170,7 +178,7 @@ def _build_bundle(
         "mode": mode,
         "prerelease": _is_prerelease(VERSION),
         "artifact_name": f"pyitambox-release-{VERSION}-{SOURCE_SHA[:12]}",
-        "release_notes": "### Added\n\n- Evidence test note.",
+        "release_notes": _release_notes(),
     }
     manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
 
@@ -556,7 +564,7 @@ def test_verify_release_bundle_rejects_tampering_and_extra_files(tmp_path: Path)
     notes.write_text("tampered\n", encoding="utf-8")
     with pytest.raises(verifier.BundleVerificationError, match="SHA256SUMS digest"):
         verifier.verify_bundle(bundle, expected_source_sha=SOURCE_SHA)
-    notes.write_text("### Added\n\n- Evidence test note.\n", encoding="utf-8")
+    notes.write_text(_release_notes() + "\n", encoding="utf-8")
 
     extra = bundle / "extra.txt"
     extra.write_text("extra\n", encoding="utf-8")
@@ -590,6 +598,31 @@ def test_verify_release_bundle_rejects_manifest_and_checksum_corruption(tmp_path
     (missing_bundle / f"pyitambox-{VERSION}.cdx.json").unlink()
     with pytest.raises(verifier.BundleVerificationError, match="missing from the bundle"):
         verifier.verify_bundle(missing_bundle, expected_source_sha=SOURCE_SHA)
+
+    no_sha_bundle = _build_bundle(tmp_path / "no-source-sha")
+    notes_without_sha = "### Added\n\n- Evidence test note."
+    (no_sha_bundle / "release-notes.md").write_text(notes_without_sha + "\n", encoding="utf-8")
+    manifest_file = no_sha_bundle / "release.json"
+    manifest = json.loads(manifest_file.read_text(encoding="utf-8"))
+    manifest["release_notes"] = notes_without_sha
+    manifest_file.write_text(json.dumps(manifest), encoding="utf-8")
+    checksum_lines = []
+    for name in sorted(
+        {
+            f"pyitambox-{VERSION}-py3-none-any.whl",
+            f"pyitambox-{VERSION}.tar.gz",
+            f"pyitambox-{VERSION}.cdx.json",
+            f"pyitambox-{VERSION}.provenance.json",
+            "release.json",
+            "release-notes.md",
+        }
+    ):
+        checksum_lines.append(
+            f"{hashlib.sha256((no_sha_bundle / name).read_bytes()).hexdigest()}  {name}"
+        )
+    (no_sha_bundle / "SHA256SUMS").write_text("\n".join(checksum_lines) + "\n", encoding="utf-8")
+    with pytest.raises(verifier.BundleVerificationError, match="full release source SHA"):
+        verifier.verify_bundle(no_sha_bundle, expected_source_sha=SOURCE_SHA)
 
 
 def test_verify_release_bundle_rejects_unnormalized_distributions_and_sbom_drift(

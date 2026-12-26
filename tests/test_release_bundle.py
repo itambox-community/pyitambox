@@ -174,12 +174,18 @@ def _write_provenance(
     return path
 
 
+def _release_notes(source_sha: str = SOURCE_SHA) -> str:
+    return (
+        f"### Added\n\n- Release note.\n\n### Release source\n\n- Client source SHA: `{source_sha}`"
+    )
+
+
 def _write_manifest(
     path: Path,
     *,
     version: str = VERSION,
     source_sha: str = SOURCE_SHA,
-    notes: str | None = "### Added\n\n- Release note.",
+    notes: str | None = None,
 ) -> Path:
     payload: dict[str, Any] = {
         "version": version,
@@ -189,8 +195,9 @@ def _write_manifest(
         "repository": REPOSITORY,
         "source_date_epoch": SOURCE_DATE_EPOCH,
     }
-    if notes is not None:
-        payload["release_notes"] = notes
+    if notes is None:
+        notes = _release_notes(source_sha)
+    payload["release_notes"] = notes
     path.write_text(json.dumps(payload), encoding="utf-8")
     return path
 
@@ -240,9 +247,7 @@ def test_prepare_bundle_verifies_artifacts_and_writes_sorted_checksums(tmp_path:
     assert (output / sdist.name).read_bytes() == sdist.read_bytes()
     assert (output / sbom.name).read_bytes() == sbom.read_bytes()
     assert (output / provenance.name).read_bytes() == provenance.read_bytes()
-    assert (output / "release-notes.md").read_text(encoding="utf-8") == (
-        "### Added\n\n- Release note.\n"
-    )
+    assert (output / "release-notes.md").read_text(encoding="utf-8") == (_release_notes() + "\n")
     stored_manifest = json.loads((output / "release.json").read_text(encoding="utf-8"))
     assert stored_manifest["version"] == VERSION
     assert stored_manifest["source_sha"] == SOURCE_SHA
@@ -390,12 +395,24 @@ def test_prepare_bundle_rejects_manifest_and_artifact_set_mismatch(tmp_path: Pat
             provenance_path=provenance,
         )
 
-    no_notes = _write_manifest(tmp_path / "no-notes.json", notes=None)
+    no_notes = _write_manifest(tmp_path / "no-notes.json", notes="")
     with pytest.raises(bundle.ReleaseBundleError, match="no release notes"):
         bundle.prepare_bundle(
             dist_dir=dist,
             bundle_dir=tmp_path / "bundle",
             manifest_path=no_notes,
+            version=VERSION,
+            source_sha=SOURCE_SHA,
+            sbom_path=sbom,
+            provenance_path=provenance,
+        )
+
+    no_sha = _write_manifest(tmp_path / "no-sha.json", notes="### Added\n\n- No SHA.")
+    with pytest.raises(bundle.ReleaseBundleError, match="full source SHA"):
+        bundle.prepare_bundle(
+            dist_dir=dist,
+            bundle_dir=tmp_path / "bundle",
+            manifest_path=no_sha,
             version=VERSION,
             source_sha=SOURCE_SHA,
             sbom_path=sbom,
