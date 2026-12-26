@@ -11,7 +11,7 @@ RELEASING_DOC = ROOT / "docs" / "releasing.md"
 
 RELEASE_ACTIONS = {
     "actions/checkout@v7",
-    "actions/download-artifact@v7",
+    "actions/download-artifact@v8",
     "actions/setup-python@v7",
     "actions/upload-artifact@v7",
     "astral-sh/setup-uv@v10.4.2",
