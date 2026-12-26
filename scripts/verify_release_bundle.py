@@ -643,6 +643,10 @@ def verify_bundle(
         notes_text == notes.rstrip() + "\n",
         "release-notes.md does not match release.json release_notes",
     )
+    _require(
+        source_sha in notes_text,
+        "release-notes.md must record the full release source SHA",
+    )
 
     wheel_path = bundle / wheel_name(version)
     direct_dependencies = _verify_wheel(wheel_path, version, epoch)

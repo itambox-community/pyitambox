@@ -101,7 +101,12 @@ def test_release_validation_accepts_exact_reviewed_commit(tmp_path: Path) -> Non
     assert manifest["mode"] == "rehearsal"
     assert manifest["prerelease"] is True
     assert manifest["artifact_name"] == f"pyitambox-release-1.0.0rc1-{sha[:12]}"
-    assert manifest["release_notes"] == "### Added\n\n- Release note."
+    assert manifest["release_notes"] == (
+        "### Added\n\n- Release note.\n\n"
+        "### Release source\n\n"
+        "- Release tag: `v1.0.0rc1`\n"
+        f"- Client source SHA: `{sha}`"
+    )
 
 
 def test_release_validation_marks_stable_versions_and_accepts_unreleased_heading(
@@ -123,7 +128,12 @@ def test_release_validation_marks_stable_versions_and_accepts_unreleased_heading
     )
 
     assert manifest["prerelease"] is False
-    assert manifest["release_notes"] == "### Added\n\n- Stable work."
+    assert manifest["release_notes"] == (
+        "### Added\n\n- Stable work.\n\n"
+        "### Release source\n\n"
+        "- Release tag: `v1.0.0`\n"
+        f"- Client source SHA: `{sha}`"
+    )
 
 
 def test_release_validation_accepts_pypi_publish_mode(tmp_path: Path) -> None:

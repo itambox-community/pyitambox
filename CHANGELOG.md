@@ -2,11 +2,61 @@
 
 All notable changes to pyitambox are documented here.
 
-## [Unreleased]
+## [1.0.0rc3] - 2026-12-26
 
 ### Changed
 
-- Updated documentation and metadata for public repository visibility: removed private-repository wording from installation, security, release-preparation, and provenance notes; documented that CodeQL results remain in the artifact-and-gate path by choice; corrected the Git install URL to `itambox-community/pyitambox`; and reflected the published `v1.0.0rc1` tag and prerelease.
+- Re-cut the `v1.0.0` release candidate from the reviewed `main` commit with the release-notes source provenance fix; the annotated tag and prerelease GitHub Release record the exact full client source SHA.
+- Release validation appends a deterministic `### Release source` block with the release tag and full 40-character client source SHA to the changelog-derived release notes; bundle preparation and clean-consumer verification fail closed when `release-notes.md` does not contain that SHA.
+
+### Compatibility
+
+- Supported client release: `v1.0.0rc3` with its recorded full source SHA.
+- Supported ITAMbox server revision: exactly `1.3.0` / `21ce9213fc4d6277c4d84c13ee1470ac9fc178c2`.
+- Offline schema and mock evidence only; no runtime compatibility certification or live writes.
+
+## [0.3.0rc3] - 2026-12-26
+
+### Changed
+
+- Re-cut the `v0.3.0` release candidate from the reviewed `main` commit with the release-notes source provenance fix; the annotated tag and prerelease GitHub Release record the exact full client source SHA.
+- Release validation now appends a deterministic `### Release source` block with the release tag and full 40-character client source SHA to the changelog-derived release notes; bundle preparation and clean-consumer verification fail closed when `release-notes.md` does not contain that SHA.
+
+### Compatibility
+
+- Supported client release: `v0.3.0rc3` with its recorded full source SHA.
+- Supported ITAMbox server revision: exactly `1.3.0` / `21ce9213fc4d6277c4d84c13ee1470ac9fc178c2`.
+- Offline schema and mock evidence only; no runtime compatibility certification or live writes.
+
+## [1.0.0rc2] - 2026-12-25
+
+### Changed
+
+- Re-cut the `v1.0.0` release candidate from the reviewed `main` commit that includes the public documentation and release-preparation corrections; the annotated tag and prerelease GitHub Release record the exact client source SHA.
+- Updated documentation and metadata for public repository visibility: installation, security, compatibility, and provenance guidance now reflect the public repository identity; the Git install URL is `itambox-community/pyitambox`; release documentation points to the current prerelease tag.
+- Documented that CodeQL results remain in the workflow artifact-and-gate path by design.
+- Corrected release-preparation statements for the `pypi` environment, workflow artifact versus release asset retention, and branch protection prerequisites.
+
+### Compatibility
+
+- Supported client release: `v1.0.0rc2` with its recorded full source SHA.
+- Supported ITAMbox server revision: exactly `1.3.0` / `21ce9213fc4d6277c4d84c13ee1470ac9fc178c2`.
+- Offline schema and mock evidence only; no runtime compatibility certification or live writes.
+
+## [0.3.0rc2] - 2026-12-25
+
+### Changed
+
+- Re-cut the `v0.3.0` release candidate from the reviewed `main` commit that includes the public documentation and release-preparation corrections; the annotated tag and prerelease GitHub Release record the exact client source SHA.
+- Updated documentation and metadata for public repository visibility: installation, security, compatibility, and provenance guidance now reflect the public repository identity; the Git install URL is `itambox-community/pyitambox`; release documentation points to the current prerelease tag.
+- Documented that CodeQL results remain in the workflow artifact-and-gate path by design.
+- Corrected release-preparation statements for the `pypi` environment, workflow artifact versus release asset retention, and branch protection prerequisites.
+
+### Compatibility
+
+- Supported client release: `v0.3.0rc2` with its recorded full source SHA.
+- Supported ITAMbox server revision: exactly `1.3.0` / `21ce9213fc4d6277c4d84c13ee1470ac9fc178c2`.
+- Offline schema and mock evidence only; no runtime compatibility certification or live writes.
 
 ## [1.0.0rc1] - 2026-12-25
 

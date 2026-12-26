@@ -155,6 +155,15 @@ def read_changelog_notes(root: Path, source_sha: str, version: str) -> str:
     return notes
 
 
+def render_release_notes(notes: str, *, tag: str, source_sha: str) -> str:
+    return (
+        f"{notes}\n\n"
+        "### Release source\n\n"
+        f"- Release tag: `{tag}`\n"
+        f"- Client source SHA: `{source_sha}`"
+    )
+
+
 def _validate_existing_tag(root: Path, tag: str, source_sha: str) -> None:
     tag_ref = f"refs/tags/{tag}"
     exists = _run_git(root, "show-ref", "--verify", "--quiet", tag_ref)
@@ -209,7 +218,11 @@ def validate_release(
     version = read_version(root, source_sha)
     validate_package_version(root, source_sha, version)
     validate_tag(tag, version)
-    notes = read_changelog_notes(root, source_sha, version)
+    notes = render_release_notes(
+        read_changelog_notes(root, source_sha, version),
+        tag=tag,
+        source_sha=source_sha,
+    )
     _validate_existing_tag(root, tag, source_sha)
 
     short_sha = source_sha[:12]

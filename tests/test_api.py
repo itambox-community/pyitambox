@@ -39,7 +39,7 @@ def test_package_version_is_consistent_across_release_metadata() -> None:
         package["version"] for package in lock["package"] if package["name"] == "pyitambox"
     )
 
-    assert pyitambox.__version__ == "1.0.0rc1"
+    assert pyitambox.__version__ == "1.0.0rc3"
     assert project["project"]["version"] == pyitambox.__version__
     assert locked_version == pyitambox.__version__
 
