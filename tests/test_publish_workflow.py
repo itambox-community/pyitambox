@@ -12,7 +12,7 @@ PUBLISHING_DOC = ROOT / "docs" / "publishing.md"
 PUBLISH_ACTION = "pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086"
 PUBLISH_ACTIONS = {
     "actions/checkout@v7",
-    "actions/download-artifact@v7",
+    "actions/download-artifact@v8",
     "actions/setup-python@v7",
     "actions/upload-artifact@v7",
     "astral-sh/setup-uv@v10.4.2",

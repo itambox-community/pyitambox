@@ -116,7 +116,7 @@ jobs:
       - name: Validate distribution metadata with twine
         run: uvx --from twine==7.0.0 twine check dist/*
       - name: Download the validated release manifest
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@v8
         with:
           name: release-manifest-${{ needs.validate.outputs.short_sha }}
           path: release-bundle
@@ -215,7 +215,7 @@ jobs:
       contents: write
     steps:
       - name: Download the revision-bound release bundle
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@v8
         with:
           name: ${{ needs.validate.outputs.artifact_name }}
           path: release-bundle
