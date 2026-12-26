@@ -2,7 +2,7 @@
 
 ## Install from Git
 
-The package is not published on PyPI. Install a reviewed commit or the `v1.0.0rc2` release tag from `itambox-community/pyitambox`:
+The package is not published on PyPI. Install a reviewed commit or the `v0.3.0rc3` release tag from `itambox-community/pyitambox`:
 
 ```bash
 python -m pip install "git+ssh://git@github.com/itambox-community/pyitambox.git@<reviewed-commit>"
@@ -147,4 +147,4 @@ HTTP failures are represented by typed public exceptions. `401` maps to `Authent
 
 ## Compatibility
 
-This guide targets the `v1.0.0rc2` release candidate and exactly ITAMbox `1.3.0` at source/OpenAPI SHA `21ce9213fc4d6277c4d84c13ee1470ac9fc178c2`. See [Compatibility](compatibility.md) for the full support statement and immutable client release identity. It is not a promise of compatibility with other API revisions.
+This guide targets the `v0.3.0rc3` release candidate and exactly ITAMbox `1.3.0` at source/OpenAPI SHA `21ce9213fc4d6277c4d84c13ee1470ac9fc178c2`. See [Compatibility](compatibility.md) for the full support statement and immutable client release identity. It is not a promise of compatibility with other API revisions.
