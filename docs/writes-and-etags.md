@@ -84,4 +84,4 @@ Use a write-enabled token only for a workflow that needs mutation. Keep tokens t
 
 ## Compatibility and non-goals
 
-These semantics target the `v1.0.0rc2` release candidate, ITAMbox `1.3.0`, and source/OpenAPI SHA `21ce9213fc4d6277c4d84c13ee1470ac9fc178c2`. See [Compatibility](compatibility.md) for the full support statement. GraphQL, SCIM, async transport, generated schema-model bulk, retries, plugin discovery, signature-provider configuration, automatic release publication, and live demo writes remain deferred; PyPI publication is prepared behind explicit approval in [Publishing](publishing.md) and has not occurred.
+These semantics target the `v0.3.0rc3` release candidate, ITAMbox `1.3.0`, and source/OpenAPI SHA `21ce9213fc4d6277c4d84c13ee1470ac9fc178c2`. See [Compatibility](compatibility.md) for the full support statement. GraphQL, SCIM, async transport, generated schema-model bulk, retries, plugin discovery, signature-provider configuration, automatic release publication, and live demo writes remain deferred; PyPI publication is prepared behind explicit approval in [Publishing](publishing.md) and has not occurred.

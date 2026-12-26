@@ -541,7 +541,7 @@ wheels = [
 
 [[package]]
 name = "pyitambox"
-version = "1.0.0rc2"
+version = "0.3.0rc3"
 source = { editable = "." }
 dependencies = [
     { name = "requests" },
