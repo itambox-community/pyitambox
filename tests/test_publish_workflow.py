@@ -238,6 +238,7 @@ def test_publishing_documentation_covers_mapping_rehearsal_and_separate_rollback
         "### PyPI release rollback",
         "## Approval gates before first upload",
         "pyitambox",
+        "issue #6",
         "itambox-community",
         "publish-pypi.yml",
         "repo:itambox-community/pyitambox:environment:pypi",
