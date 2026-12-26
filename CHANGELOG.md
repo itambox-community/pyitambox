@@ -2,6 +2,19 @@
 
 All notable changes to pyitambox are documented here.
 
+## [1.0.0rc3] - 2026-12-26
+
+### Changed
+
+- Re-cut the `v1.0.0` release candidate from the reviewed `main` commit with the release-notes source provenance fix; the annotated tag and prerelease GitHub Release record the exact full client source SHA.
+- Release validation appends a deterministic `### Release source` block with the release tag and full 40-character client source SHA to the changelog-derived release notes; bundle preparation and clean-consumer verification fail closed when `release-notes.md` does not contain that SHA.
+
+### Compatibility
+
+- Supported client release: `v1.0.0rc3` with its recorded full source SHA.
+- Supported ITAMbox server revision: exactly `1.3.0` / `21ce9213fc4d6277c4d84c13ee1470ac9fc178c2`.
+- Offline schema and mock evidence only; no runtime compatibility certification or live writes.
+
 ## [0.3.0rc3] - 2026-12-26
 
 ### Changed
