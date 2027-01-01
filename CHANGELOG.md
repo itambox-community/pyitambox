@@ -2,6 +2,26 @@
 
 All notable changes to pyitambox are documented here.
 
+## [1.0.0rc4] - Unreleased
+
+### Added
+
+- Exact ITAMbox `1.4.0` contract at `945b87eaa44f5cde5585b44d2a3c7c86107c6c68` (tag `v1.4.0`), including authoritative schema SHA-256 `d6bad9f045976bb6592894fdd46157fa9871ed6fd00b71707eabdaa0ed11363a` and pinned component-schema evidence for the discovery upsert surface, webhook payload profiles/formats, and nullable component specs.
+- Contract and mock tests for the `POST /api/assets/discovery/upsert/` collection action (`client.assets.discovery.action("upsert", data=...)`), including the `dry_run`, mode, atomic, and software-sync request fields, structured per-item results, and `409 ConflictError` handling.
+- Contract and mock tests for webhook endpoint `payload_profile`/`payload_format` fields and webhook delivery `target_payload_profile`/`target_payload_format` snapshot fields.
+
+### Changed
+
+- Regenerated the compact contract from ITAMbox `1.4.0`; 70 resources, 30 detail actions, and two collection actions are recorded. The only added path is `POST /api/assets/discovery/upsert/`; no path, resource, parameter, or action was removed. 17 component schemas were added and 7 changed (webhook payload fields; nullable component `specs`).
+- Compatibility documentation now pins ITAMbox `1.4.0` and describes the supported discovery upsert and webhook payload surfaces, with server-side matching, validation, and payload rendering called out as unverified by this client.
+- Rejected projection-control errors name the pinned ITAMbox `1.4.0` contract; `brief`, `fields`, and `omit` remain absent from the 1.4.0 schema.
+
+### Compatibility
+
+- Client candidate: `1.0.0rc4`; tag `v1.0.0rc4` is created only by the guarded release workflow from the reviewed commit.
+- Supported ITAMbox server revision: exactly `1.4.0` / `945b87eaa44f5cde5585b44d2a3c7c86107c6c68`.
+- Offline schema and mock evidence only; no runtime compatibility certification or live writes.
+
 ## [1.0.0rc3] - 2026-12-26
 
 ### Changed

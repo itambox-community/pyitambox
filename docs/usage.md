@@ -2,7 +2,7 @@
 
 ## Install from Git
 
-The package is not published on PyPI. Install a reviewed commit or the `v1.0.0rc3` release tag from `itambox-community/pyitambox`:
+The package is not published on PyPI. Install a reviewed commit (or, once the guarded release has run, the `v1.0.0rc4` release tag) from `itambox-community/pyitambox`:
 
 ```bash
 python -m pip install "git+ssh://git@github.com/itambox-community/pyitambox.git@<reviewed-commit>"
@@ -105,7 +105,7 @@ client = api(
 records = client.assets.assets.filter(status="active", limit=50)
 ```
 
-The validator uses the exact collection `GET` operation, combines path-level and operation-level query parameters, and resolves local parameter `$ref`s. Unknown names fail before the collection request. The compact fixture and update script are pinned to ITAMbox `1.3.0` source/OpenAPI revision `21ce9213fc4d6277c4d84c13ee1470ac9fc178c2`. The schema does not define `brief`, `fields`, or `omit`; the client rejects those controls before network I/O rather than implying projection support.
+The validator uses the exact collection `GET` operation, combines path-level and operation-level query parameters, and resolves local parameter `$ref`s. Unknown names fail before the collection request. The compact fixture and update script are pinned to ITAMbox `1.4.0` source/OpenAPI revision `945b87eaa44f5cde5585b44d2a3c7c86107c6c68`. The schema does not define `brief`, `fields`, or `omit`; the client rejects those controls before network I/O rather than implying projection support.
 
 ## Lifecycle actions
 
@@ -137,14 +137,20 @@ asset_type.specification_history_cleanup_preview(older_than_days=90)
 
 # Collection-level actions have no record ID and use the endpoint primitive.
 created = client.assets.asset_types.action("create-preview", data={"category": 5})
+
+# ITAMbox 1.4.0 discovery upsert; send dry_run in the request body.
+preview = client.assets.discovery.action(
+    "upsert",
+    data={"source": "mdm-example", "dry_run": True, "items": [{"external_id": "ext-1"}]},
+)
 ```
 
-The client preserves response shape: an object with an ID becomes a `Record`, an object without an ID remains a mapping, a list remains a list, plain text remains text, and `204 No Content` becomes `None`. A successful action response ETag is captured even for `204`. `set_status()` avoids colliding with the normal subscription `status` field while invoking the schema action named `status` with `PATCH`. Similarly, `Categories.default_fieldsets()` (GET) and `Categories.replace_default_fieldsets()` (PUT) both call the one schema action path `default-fieldsets`; they are named differently because the schema reuses that path for two methods. Nested action paths such as `specification-history/cleanup` are passed through unchanged after every segment is validated as a literal path segment; `Endpoint.action()` covers the collection-level actions that have no record ID.
+The client preserves response shape: an object with an ID becomes a `Record`, an object without an ID remains a mapping, a list remains a list, plain text remains text, and `204 No Content` becomes `None`. A successful action response ETag is captured even for `204`. `set_status()` avoids colliding with the normal subscription `status` field while invoking the schema action named `status` with `PATCH`. Similarly, `Categories.default_fieldsets()` (GET) and `Categories.replace_default_fieldsets()` (PUT) both call the one schema action path `default-fieldsets`; they are named differently because the schema reuses that path for two methods. Nested action paths such as `specification-history/cleanup` are passed through unchanged after every segment is validated as a literal path segment; `Endpoint.action()` covers the collection-level actions that have no record ID. Discovery upsert responses have no top-level `id` and therefore return as mappings; a `409` response raises `ConflictError` with the structured conflict body in `.data`. Webhook endpoint records and writes pass `payload_profile` and `payload_format` through as ordinary fields; the client does not validate enum membership or render Slack Block Kit / Teams Adaptive Cards payloads.
 
 ## Error types
 
-HTTP failures are represented by typed public exceptions. `401` maps to `AuthenticationError`, `403` to `AuthorizationError`, validation failures to `ValidationError`, stale ETags to `PreconditionFailedError`, and a missing required precondition to `PreconditionRequiredError`. Public transport and HTTP errors never expose credentials, authorization/cookie headers, raw header mappings, or prepared-request text.
+HTTP failures are represented by typed public exceptions. `401` maps to `AuthenticationError`, `403` to `AuthorizationError`, validation failures to `ValidationError`, conflicts to `ConflictError`, stale ETags to `PreconditionFailedError`, and a missing required precondition to `PreconditionRequiredError`. Public transport and HTTP errors never expose credentials, authorization/cookie headers, raw header mappings, or prepared-request text.
 
 ## Compatibility
 
-This guide targets the `v1.0.0rc3` release candidate and exactly ITAMbox `1.3.0` at source/OpenAPI SHA `21ce9213fc4d6277c4d84c13ee1470ac9fc178c2`. See [Compatibility](compatibility.md) for the full support statement and immutable client release identity. It is not a promise of compatibility with other API revisions.
+This guide targets the `v1.0.0rc4` release candidate and exactly ITAMbox `1.4.0` at source/OpenAPI SHA `945b87eaa44f5cde5585b44d2a3c7c86107c6c68`. See [Compatibility](compatibility.md) for the full support statement and immutable client release identity. It is not a promise of compatibility with other API revisions.

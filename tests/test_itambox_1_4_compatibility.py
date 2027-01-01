@@ -30,17 +30,17 @@ def _empty_page(results: list[dict[str, Any]] | None = None) -> dict[str, Any]:
     }
 
 
-def test_pinned_component_schemas_cover_the_observed_1_3_changes() -> None:
+def test_pinned_component_schemas_cover_the_1_3_baseline() -> None:
     contract = _contract()
     schemas = contract["component_schemas"]
 
-    assert set(schemas) == {
+    assert {
         "AssetResource",
         "AssetResourceRequest",
         "PatchedAssetResourceRequest",
         "CustodyReceipt",
         "LicenseSeatAssignment",
-    }
+    } <= set(schemas)
     for name in ("AssetResource", "AssetResourceRequest", "PatchedAssetResourceRequest"):
         schema = schemas[name]
         assert schema["properties"]["asset_tag"]["default"] == ""
@@ -55,11 +55,140 @@ def test_pinned_component_schemas_cover_the_observed_1_3_changes() -> None:
     ]
 
 
+def test_pinned_component_schemas_cover_the_1_4_0_discovery_and_webhook_surface() -> None:
+    contract = _contract()
+    schemas = contract["component_schemas"]
+
+    assert set(schemas) == {
+        "AssetResource",
+        "AssetResourceRequest",
+        "PatchedAssetResourceRequest",
+        "CustodyReceipt",
+        "LicenseSeatAssignment",
+        "DiscoveryUpsertInputRequest",
+        "DiscoveryItemRequest",
+        "DiscoveryInstalledSoftwareRequest",
+        "DiscoverySpecificationPatchRequest",
+        "DiscoveryUpsertResponse",
+        "DiscoverySummaryResponse",
+        "DiscoveryResultResponse",
+        "DiscoveryConflictResponse",
+        "DiscoveryConflictCandidateResponse",
+        "DiscoveryErrorResponse",
+        "DiscoveryTenantResponse",
+        "DiscoverySoftwareSummaryResponse",
+        "ActionEnum",
+        "ModeEnum",
+        "SoftwareSyncModeEnum",
+        "WebhookEndpoint",
+        "WebhookEndpointRequest",
+        "PatchedWebhookEndpointRequest",
+        "WebhookDelivery",
+        "WebhookPayloadProfileEnum",
+        "WebhookPayloadFormatEnum",
+        "Component",
+        "ComponentRequest",
+        "PatchedComponentRequest",
+    }
+    discovery_request = schemas["DiscoveryUpsertInputRequest"]
+    assert discovery_request["required"] == ["items", "source"]
+    properties = discovery_request["properties"]
+    assert properties["source"]["minLength"] == 1
+    assert properties["source"]["maxLength"] == 64
+    assert properties["dry_run"] == {"type": "boolean", "default": False}
+    assert properties["mode"]["allOf"] == [{"$ref": "#/components/schemas/ModeEnum"}]
+    assert properties["mode"]["default"] == "upsert"
+    assert properties["atomic"] == {"type": "boolean", "default": False}
+    assert properties["software_sync_mode"]["allOf"] == [
+        {"$ref": "#/components/schemas/SoftwareSyncModeEnum"}
+    ]
+    assert properties["software_sync_mode"]["default"] == "merge"
+    assert properties["create_missing_catalog"] == {"type": "boolean", "default": False}
+    assert properties["default_status"] == {"type": "string", "nullable": True}
+    assert properties["items"]["items"] == {"$ref": "#/components/schemas/DiscoveryItemRequest"}
+    assert properties["items"]["minItems"] == 1
+    assert properties["items"]["maxItems"] == 200
+    item_properties = schemas["DiscoveryItemRequest"]["properties"]
+    assert item_properties["specification_patch"]["allOf"] == [
+        {"$ref": "#/components/schemas/DiscoverySpecificationPatchRequest"}
+    ]
+    assert item_properties["installed_software"]["items"] == {
+        "$ref": "#/components/schemas/DiscoveryInstalledSoftwareRequest"
+    }
+    assert schemas["DiscoverySpecificationPatchRequest"]["properties"]["clear"] == {
+        "type": "array",
+        "items": {"type": "string"},
+        "nullable": True,
+    }
+    response = schemas["DiscoveryUpsertResponse"]
+    assert response["required"] == ["atomic", "dry_run", "results", "source", "summary", "tenant"]
+    assert response["properties"]["summary"] == {
+        "$ref": "#/components/schemas/DiscoverySummaryResponse"
+    }
+    assert response["properties"]["tenant"] == {
+        "$ref": "#/components/schemas/DiscoveryTenantResponse"
+    }
+    assert response["properties"]["results"]["items"] == {
+        "$ref": "#/components/schemas/DiscoveryResultResponse"
+    }
+    assert schemas["DiscoverySummaryResponse"]["required"] == [
+        "conflicts",
+        "created",
+        "errors",
+        "skipped",
+        "software_removed",
+        "software_upserted",
+        "total",
+        "unchanged",
+        "updated",
+    ]
+    assert schemas["DiscoveryResultResponse"]["properties"]["action"] == {
+        "$ref": "#/components/schemas/ActionEnum"
+    }
+    assert schemas["ActionEnum"]["enum"] == [
+        "create",
+        "update",
+        "unchanged",
+        "skipped",
+        "conflict",
+        "error",
+    ]
+    assert schemas["ModeEnum"]["enum"] == ["upsert", "update_only"]
+    assert schemas["SoftwareSyncModeEnum"]["enum"] == ["merge", "replace", "ignore"]
+
+    endpoint = schemas["WebhookEndpoint"]
+    assert {"payload_format_display", "payload_profile_display"} <= set(endpoint["required"])
+    assert endpoint["properties"]["payload_format"]["allOf"] == [
+        {"$ref": "#/components/schemas/WebhookPayloadFormatEnum"}
+    ]
+    assert endpoint["properties"]["payload_profile"]["allOf"] == [
+        {"$ref": "#/components/schemas/WebhookPayloadProfileEnum"}
+    ]
+    assert endpoint["properties"]["payload_format_display"]["readOnly"] is True
+    assert endpoint["properties"]["payload_profile_display"]["readOnly"] is True
+    for name in ("WebhookEndpointRequest", "PatchedWebhookEndpointRequest"):
+        assert {"payload_format", "payload_profile"} <= set(schemas[name]["properties"])
+    delivery = schemas["WebhookDelivery"]
+    snapshot_fields = (
+        "target_payload_format",
+        "target_payload_format_display",
+        "target_payload_profile",
+        "target_payload_profile_display",
+    )
+    assert set(snapshot_fields) <= set(delivery["required"])
+    for name in snapshot_fields:
+        assert delivery["properties"][name]["readOnly"] is True
+    assert schemas["WebhookPayloadProfileEnum"]["enum"] == ["metadata", "summary", "detailed"]
+    assert schemas["WebhookPayloadFormatEnum"]["enum"] == ["auto", "standard", "slack", "teams"]
+    for name in ("Component", "ComponentRequest", "PatchedComponentRequest"):
+        assert schemas[name]["properties"]["specs"] == {"nullable": True}
+
+
 def test_contract_source_includes_the_authoritative_schema_digest() -> None:
     source = _contract()["source"]
 
     assert source["schema_sha256"] == (
-        "dd6e540acf988059f9e2d578764a394f9d01e7442853aafbe55b52a6dff3a6dc"
+        "d6bad9f045976bb6592894fdd46157fa9871ed6fd00b71707eabdaa0ed11363a"
     )
 
 
@@ -73,7 +202,7 @@ def test_generator_requires_all_pinned_component_schemas() -> None:
     spec.loader.exec_module(module)
     document = {
         "openapi": "3.0.3",
-        "info": {"version": "1.3.0"},
+        "info": {"version": "1.4.0"},
         "paths": {},
         "components": {"schemas": {}},
     }
@@ -284,23 +413,23 @@ def test_read_only_guard_is_narrow_and_preserves_get_and_other_resources() -> No
 
 
 @responses.activate
-def test_1_3_status_auth_and_openapi_discovery_use_read_only_mock_fixtures() -> None:
+def test_1_4_status_auth_and_openapi_discovery_use_read_only_mock_fixtures() -> None:
     from pyitambox import api
 
-    schema = {"openapi": "3.0.3", "info": {"version": "1.3.0"}, "paths": {}}
-    responses.add(responses.GET, f"{BASE_URL}/api/status/", json={"version": "1.3.0"})
+    schema = {"openapi": "3.0.3", "info": {"version": "1.4.0"}, "paths": {}}
+    responses.add(responses.GET, f"{BASE_URL}/api/status/", json={"version": "1.4.0"})
     responses.add(responses.GET, f"{BASE_URL}/api/auth-check/", json={"authenticated": True})
     responses.add(responses.GET, f"{BASE_URL}/api/schema/openapi.json", json=schema)
     client = api(BASE_URL, token="opaque-token")
 
-    assert client.status() == {"version": "1.3.0"}
+    assert client.status() == {"version": "1.4.0"}
     assert client.auth_check() == {"authenticated": True}
     assert client.openapi() is client.openapi()
     assert len(responses.calls) == 3
 
 
 @responses.activate
-def test_1_3_asset_keyset_offset_and_count_mock_fixtures() -> None:
+def test_1_4_asset_keyset_offset_and_count_mock_fixtures() -> None:
     from pyitambox import CountCappedError, api
 
     collection_url = f"{BASE_URL}/api/assets/assets/"
@@ -332,6 +461,253 @@ def test_1_3_asset_keyset_offset_and_count_mock_fixtures() -> None:
     with pytest.raises(CountCappedError) as error:
         offset_client.assets.assets.count()
     assert error.value.lower_bound == 1000
+
+
+def test_contract_records_the_1_4_0_discovery_upsert_collection_action() -> None:
+    contract = _contract()
+
+    discovery_actions = [
+        action
+        for action in contract["collection_actions"]
+        if action["app"] == "assets" and action["resource"] == "discovery"
+    ]
+    assert discovery_actions == [
+        {
+            "app": "assets",
+            "resource": "discovery",
+            "name": "upsert",
+            "method": "POST",
+            "path": "/api/assets/discovery/upsert/",
+        }
+    ]
+    assert "discovery" not in contract["resources"]["assets"]
+
+
+@responses.activate
+def test_discovery_upsert_action_posts_the_1_4_0_request_and_preserves_the_response() -> None:
+    from pyitambox import api
+
+    url = f"{BASE_URL}/api/assets/discovery/upsert/"
+    response_payload = {
+        "dry_run": True,
+        "source": "mdm-example",
+        "tenant": {"id": 3, "slug": "acme"},
+        "atomic": False,
+        "summary": {
+            "total": 1,
+            "created": 0,
+            "updated": 1,
+            "unchanged": 0,
+            "skipped": 0,
+            "conflicts": 0,
+            "errors": 0,
+            "software_upserted": 1,
+            "software_removed": 0,
+        },
+        "results": [
+            {
+                "index": 0,
+                "external_id": "ext-1",
+                "serial_number": "SER-1",
+                "action": "update",
+                "matched_by": "external_id",
+                "asset_id": 7,
+                "asset_tag": "A-7",
+                "changes": {"name": {"from": "Old", "to": "New"}},
+                "specification_changes": {},
+                "facts_updated": ["last_seen_at"],
+                "software": {"created": 1, "updated": 0, "unchanged": 0, "removed": 0},
+                "warnings": [],
+                "conflict": None,
+                "errors": None,
+            }
+        ],
+    }
+    responses.add(responses.POST, url, json=response_payload, status=200)
+    request_payload = {
+        "source": "mdm-example",
+        "dry_run": True,
+        "mode": "update_only",
+        "software_sync_mode": "replace",
+        "items": [
+            {
+                "external_id": "ext-1",
+                "serial_number": "SER-1",
+                "name": "New",
+                "specification_patch": {"set": {"cpu": "M3"}, "clear": ["ram"]},
+                "installed_software": [
+                    {"name": "Example Agent", "version": "1.2.3"},
+                ],
+            }
+        ],
+    }
+    client = api(BASE_URL, token="opaque-token")
+
+    result = client.assets.discovery.action("upsert", data=request_payload)
+
+    assert result == response_payload
+    assert isinstance(result, dict)
+    assert len(responses.calls) == 1
+    request = responses.calls[0].request
+    assert request.method == "POST"
+    assert request.url == url
+    assert json.loads(request.body) == request_payload
+    assert request.headers["Authorization"] == "Token opaque-token"
+
+
+@responses.activate
+def test_discovery_upsert_conflict_response_is_surfaced_as_conflict_error() -> None:
+    from pyitambox import ConflictError, api
+
+    url = f"{BASE_URL}/api/assets/discovery/upsert/"
+    conflict_payload = {
+        "dry_run": False,
+        "source": "mdm-example",
+        "tenant": {"id": 3, "slug": "acme"},
+        "atomic": True,
+        "summary": {
+            "total": 1,
+            "created": 0,
+            "updated": 0,
+            "unchanged": 0,
+            "skipped": 0,
+            "conflicts": 1,
+            "errors": 0,
+            "software_upserted": 0,
+            "software_removed": 0,
+        },
+        "results": [
+            {
+                "index": 0,
+                "external_id": None,
+                "serial_number": "SER-1",
+                "action": "conflict",
+                "matched_by": None,
+                "asset_id": None,
+                "asset_tag": None,
+                "changes": {},
+                "specification_changes": {},
+                "facts_updated": [],
+                "software": None,
+                "warnings": [],
+                "conflict": {
+                    "code": "ambiguous_serial_number",
+                    "detail": "serial number matched more than one asset",
+                    "candidates": [
+                        {"asset_id": 7, "asset_tag": "A-7", "matched_on": "serial_number"}
+                    ],
+                },
+                "errors": None,
+            }
+        ],
+    }
+    responses.add(responses.POST, url, json=conflict_payload, status=409)
+    client = api(BASE_URL, token="opaque-token")
+
+    with pytest.raises(ConflictError) as error:
+        client.assets.discovery.action("upsert", data={"source": "mdm-example", "items": [{}]})
+
+    assert error.value.status_code == 409
+    assert error.value.data == conflict_payload
+    assert "Token opaque-token" not in str(error.value)
+
+
+@responses.activate
+def test_webhook_endpoint_records_and_requests_preserve_payload_profile_and_format() -> None:
+    from pyitambox import api
+
+    collection_url = f"{BASE_URL}/api/extras/webhook-endpoints/"
+    endpoint = {
+        "id": 4,
+        "name": "Ops",
+        "url": "https://hooks.example.com/ops",
+        "target_url": "https://hooks.example.com/ops",
+        "http_method_display": "POST",
+        "payload_profile": "summary",
+        "payload_profile_display": "Curated summary",
+        "payload_format": "slack",
+        "payload_format_display": "Slack Block Kit",
+        "created_at": "2027-01-01T10:00:00Z",
+        "updated_at": "2027-01-01T10:00:00Z",
+    }
+    responses.add(responses.GET, collection_url, json=_empty_page([endpoint]))
+    responses.add(
+        responses.GET,
+        f"{collection_url}4/",
+        json=endpoint,
+        headers={"ETag": '"webhook-4"'},
+    )
+    responses.add(
+        responses.POST,
+        collection_url,
+        json={**endpoint, "payload_profile": "detailed", "payload_format": "teams"},
+        status=201,
+    )
+    client = api(BASE_URL)
+
+    listed = next(client.extras.webhook_endpoints.all())
+    detail = client.extras.webhook_endpoints.get(4)
+    created = client.extras.webhook_endpoints.create(
+        name="Ops",
+        target_url="https://hooks.example.com/ops",
+        payload_profile="detailed",
+        payload_format="teams",
+    )
+
+    assert listed.payload_profile == "summary"
+    assert listed.payload_profile_display == "Curated summary"
+    assert listed.payload_format == "slack"
+    assert listed.payload_format_display == "Slack Block Kit"
+    assert detail is not None
+    assert detail.payload_profile == "summary"
+    assert detail.payload_format == "slack"
+    assert created is not None
+    assert created.payload_profile == "detailed"
+    assert created.payload_format == "teams"
+    create_request = responses.calls[-1].request
+    assert json.loads(create_request.body) == {
+        "name": "Ops",
+        "target_url": "https://hooks.example.com/ops",
+        "payload_profile": "detailed",
+        "payload_format": "teams",
+    }
+
+
+@responses.activate
+def test_webhook_delivery_records_preserve_the_payload_snapshot_fields() -> None:
+    from pyitambox import api
+
+    collection_url = f"{BASE_URL}/api/extras/webhook-deliveries/"
+    delivery = {
+        "id": 12,
+        "delivery_id": "delivery-12",
+        "endpoint": 4,
+        "endpoint_name": "Ops",
+        "target_payload_profile": "detailed",
+        "target_payload_profile_display": "Curated detailed",
+        "target_payload_format": "teams",
+        "target_payload_format_display": "Microsoft Teams Adaptive Card",
+        "status": "success",
+    }
+    responses.add(responses.GET, collection_url, json=_empty_page([delivery]))
+    responses.add(
+        responses.GET,
+        f"{collection_url}12/",
+        json=delivery,
+        headers={"ETag": '"delivery-12"'},
+    )
+    client = api(BASE_URL)
+
+    listed = next(client.extras.webhook_deliveries.all())
+    detail = client.extras.webhook_deliveries.get(12)
+
+    assert listed.target_payload_profile == "detailed"
+    assert listed.target_payload_profile_display == "Curated detailed"
+    assert listed.target_payload_format == "teams"
+    assert listed.target_payload_format_display == "Microsoft Teams Adaptive Card"
+    assert detail is not None
+    assert detail.target_payload_profile == "detailed"
+    assert detail.target_payload_format == "teams"
 
 
 @pytest.mark.parametrize("control", ["brief", "fields", "omit"])

@@ -6,7 +6,7 @@ from pathlib import Path
 from pyitambox.api import BUILT_IN_APPS
 
 FIXTURE_PATH = Path(__file__).parent / "fixtures" / "openapi_contract.json"
-SOURCE_SHA = "21ce9213fc4d6277c4d84c13ee1470ac9fc178c2"
+SOURCE_SHA = "945b87eaa44f5cde5585b44d2a3c7c86107c6c68"
 EXPECTED_ACTIONS = [
     {
         "app": "assets",
@@ -229,6 +229,13 @@ EXPECTED_COLLECTION_ACTIONS = [
         "method": "POST",
         "path": "/api/assets/asset-types/create-preview/",
     },
+    {
+        "app": "assets",
+        "resource": "discovery",
+        "name": "upsert",
+        "method": "POST",
+        "path": "/api/assets/discovery/upsert/",
+    },
 ]
 
 
@@ -238,9 +245,9 @@ def test_contract_fixture_pins_source_inventory_and_lifecycle_actions() -> None:
     assert contract["source"] == {
         "repository": "itambox-community/itambox-webapp",
         "sha": SOURCE_SHA,
-        "schema_sha256": "dd6e540acf988059f9e2d578764a394f9d01e7442853aafbe55b52a6dff3a6dc",
+        "schema_sha256": "d6bad9f045976bb6592894fdd46157fa9871ed6fd00b71707eabdaa0ed11363a",
         "openapi": "3.0.3",
-        "version": "1.3.0",
+        "version": "1.4.0",
     }
     assert contract["apps"] == list(BUILT_IN_APPS)
     assert contract["resources"]["assets"]["assets"]["collection"] == {
@@ -299,7 +306,7 @@ def test_contract_action_inventory_equals_pin_so_drift_fails_loudly() -> None:
     contract = json.loads(FIXTURE_PATH.read_text(encoding="utf-8"))
 
     assert len(contract["actions"]) == 30
-    assert len(contract["collection_actions"]) == 1
+    assert len(contract["collection_actions"]) == 2
     fixture_keys = {
         (item["app"], item["resource"], item["name"], item["method"])
         for item in contract["actions"]

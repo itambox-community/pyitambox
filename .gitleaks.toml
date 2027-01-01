@@ -10,6 +10,7 @@ useDefault = true
 description = "Current and historical public ITAMbox contract revision SHAs."
 regexTarget = "line"
 regexes = [
+  '''945b87eaa44f5cde5585b44d2a3c7c86107c6c68''',
   '''21ce9213fc4d6277c4d84c13ee1470ac9fc178c2''',
   '''7b904805064cab5dbf83966439b3da2661c6a01c''',
 ]

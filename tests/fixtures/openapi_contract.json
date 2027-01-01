@@ -1,10 +1,10 @@
 {
   "source": {
     "repository": "itambox-community/itambox-webapp",
-    "sha": "21ce9213fc4d6277c4d84c13ee1470ac9fc178c2",
-    "schema_sha256": "dd6e540acf988059f9e2d578764a394f9d01e7442853aafbe55b52a6dff3a6dc",
+    "sha": "945b87eaa44f5cde5585b44d2a3c7c86107c6c68",
+    "schema_sha256": "d6bad9f045976bb6592894fdd46157fa9871ed6fd00b71707eabdaa0ed11363a",
     "openapi": "3.0.3",
-    "version": "1.3.0"
+    "version": "1.4.0"
   },
   "component_schemas": {
     "AssetResource": {
@@ -611,6 +611,1074 @@
         "license",
         "updated_at"
       ]
+    },
+    "DiscoveryUpsertInputRequest": {
+      "type": "object",
+      "description": "Reject unknown request members while allowing empty nested item/patch objects.",
+      "properties": {
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "dry_run": {
+          "type": "boolean",
+          "default": false
+        },
+        "mode": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ModeEnum"
+            }
+          ],
+          "default": "upsert"
+        },
+        "atomic": {
+          "type": "boolean",
+          "default": false
+        },
+        "software_sync_mode": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/SoftwareSyncModeEnum"
+            }
+          ],
+          "default": "merge"
+        },
+        "create_missing_catalog": {
+          "type": "boolean",
+          "default": false
+        },
+        "default_status": {
+          "type": "string",
+          "nullable": true
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/DiscoveryItemRequest"
+          },
+          "minItems": 1,
+          "maxItems": 200
+        }
+      },
+      "required": [
+        "items",
+        "source"
+      ]
+    },
+    "DiscoveryItemRequest": {
+      "type": "object",
+      "description": "Schema-typed item serializer that delegates value validation to the service.\n\nUnknown keys are rejected here (400); malformed field values, dates, facts,\npatches and software entries pass through raw so the service reports them\nas structured per-item ``error`` results.",
+      "properties": {
+        "external_id": {
+          "type": "string",
+          "nullable": true
+        },
+        "serial_number": {
+          "type": "string",
+          "nullable": true
+        },
+        "asset_tag": {
+          "type": "string",
+          "nullable": true
+        },
+        "name": {
+          "type": "string",
+          "nullable": true
+        },
+        "manufacturer": {
+          "type": "string",
+          "nullable": true
+        },
+        "model": {
+          "type": "string",
+          "nullable": true
+        },
+        "category": {
+          "type": "string",
+          "nullable": true
+        },
+        "asset_role": {
+          "type": "string",
+          "nullable": true
+        },
+        "status": {
+          "type": "string",
+          "nullable": true
+        },
+        "location": {
+          "type": "string",
+          "nullable": true
+        },
+        "cost_center": {
+          "type": "string",
+          "nullable": true
+        },
+        "primary_user_upn": {
+          "type": "string",
+          "nullable": true
+        },
+        "last_seen_at": {
+          "type": "string",
+          "nullable": true
+        },
+        "facts": {
+          "nullable": true
+        },
+        "specification_patch": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/DiscoverySpecificationPatchRequest"
+            }
+          ],
+          "nullable": true
+        },
+        "installed_software": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/DiscoveryInstalledSoftwareRequest"
+          },
+          "maxItems": 2000,
+          "nullable": true
+        }
+      }
+    },
+    "DiscoveryInstalledSoftwareRequest": {
+      "type": "object",
+      "description": "Reject unknown request members while allowing empty nested item/patch objects.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "nullable": true
+        },
+        "publisher": {
+          "type": "string",
+          "nullable": true
+        },
+        "version": {
+          "type": "string",
+          "nullable": true
+        },
+        "install_date": {
+          "type": "string",
+          "nullable": true
+        },
+        "last_seen_at": {
+          "type": "string",
+          "nullable": true
+        }
+      }
+    },
+    "DiscoverySpecificationPatchRequest": {
+      "type": "object",
+      "description": "Reject unknown request members while allowing empty nested item/patch objects.",
+      "properties": {
+        "set": {
+          "nullable": true
+        },
+        "clear": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "nullable": true
+        }
+      }
+    },
+    "DiscoveryUpsertResponse": {
+      "type": "object",
+      "properties": {
+        "dry_run": {
+          "type": "boolean"
+        },
+        "source": {
+          "type": "string"
+        },
+        "tenant": {
+          "$ref": "#/components/schemas/DiscoveryTenantResponse"
+        },
+        "atomic": {
+          "type": "boolean"
+        },
+        "summary": {
+          "$ref": "#/components/schemas/DiscoverySummaryResponse"
+        },
+        "results": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/DiscoveryResultResponse"
+          }
+        }
+      },
+      "required": [
+        "atomic",
+        "dry_run",
+        "results",
+        "source",
+        "summary",
+        "tenant"
+      ]
+    },
+    "DiscoverySummaryResponse": {
+      "type": "object",
+      "properties": {
+        "total": {
+          "type": "integer"
+        },
+        "created": {
+          "type": "integer"
+        },
+        "updated": {
+          "type": "integer"
+        },
+        "unchanged": {
+          "type": "integer"
+        },
+        "skipped": {
+          "type": "integer"
+        },
+        "conflicts": {
+          "type": "integer"
+        },
+        "errors": {
+          "type": "integer"
+        },
+        "software_upserted": {
+          "type": "integer"
+        },
+        "software_removed": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "conflicts",
+        "created",
+        "errors",
+        "skipped",
+        "software_removed",
+        "software_upserted",
+        "total",
+        "unchanged",
+        "updated"
+      ]
+    },
+    "DiscoveryResultResponse": {
+      "type": "object",
+      "properties": {
+        "index": {
+          "type": "integer"
+        },
+        "external_id": {
+          "type": "string",
+          "nullable": true
+        },
+        "serial_number": {
+          "type": "string",
+          "nullable": true
+        },
+        "action": {
+          "$ref": "#/components/schemas/ActionEnum"
+        },
+        "matched_by": {
+          "type": "string",
+          "nullable": true
+        },
+        "asset_id": {
+          "type": "integer",
+          "nullable": true
+        },
+        "asset_tag": {
+          "type": "string",
+          "nullable": true
+        },
+        "changes": {
+          "type": "object",
+          "additionalProperties": {}
+        },
+        "specification_changes": {
+          "type": "object",
+          "additionalProperties": {}
+        },
+        "facts_updated": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "software": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/DiscoverySoftwareSummaryResponse"
+            }
+          ],
+          "nullable": true
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "conflict": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/DiscoveryConflictResponse"
+            }
+          ],
+          "nullable": true
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "nullable": true
+        }
+      },
+      "required": [
+        "action",
+        "asset_id",
+        "asset_tag",
+        "changes",
+        "conflict",
+        "errors",
+        "external_id",
+        "facts_updated",
+        "index",
+        "matched_by",
+        "serial_number",
+        "software",
+        "specification_changes",
+        "warnings"
+      ]
+    },
+    "DiscoveryConflictResponse": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "detail": {
+          "type": "string"
+        },
+        "candidates": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/DiscoveryConflictCandidateResponse"
+          }
+        }
+      },
+      "required": [
+        "candidates",
+        "code",
+        "detail"
+      ]
+    },
+    "DiscoveryConflictCandidateResponse": {
+      "type": "object",
+      "properties": {
+        "asset_id": {
+          "type": "integer"
+        },
+        "asset_tag": {
+          "type": "string",
+          "nullable": true
+        },
+        "matched_on": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "asset_id",
+        "asset_tag",
+        "matched_on"
+      ]
+    },
+    "DiscoveryErrorResponse": {
+      "type": "object",
+      "properties": {
+        "detail": {
+          "type": "string"
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "DiscoveryTenantResponse": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "slug": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "slug"
+      ]
+    },
+    "DiscoverySoftwareSummaryResponse": {
+      "type": "object",
+      "properties": {
+        "created": {
+          "type": "integer"
+        },
+        "updated": {
+          "type": "integer"
+        },
+        "unchanged": {
+          "type": "integer"
+        },
+        "removed": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "created",
+        "removed",
+        "unchanged",
+        "updated"
+      ]
+    },
+    "ActionEnum": {
+      "enum": [
+        "create",
+        "update",
+        "unchanged",
+        "skipped",
+        "conflict",
+        "error"
+      ],
+      "type": "string",
+      "description": "* `create` - create\n* `update` - update\n* `unchanged` - unchanged\n* `skipped` - skipped\n* `conflict` - conflict\n* `error` - error"
+    },
+    "ModeEnum": {
+      "enum": [
+        "upsert",
+        "update_only"
+      ],
+      "type": "string",
+      "description": "* `upsert` - upsert\n* `update_only` - update_only"
+    },
+    "SoftwareSyncModeEnum": {
+      "enum": [
+        "merge",
+        "replace",
+        "ignore"
+      ],
+      "type": "string",
+      "description": "* `merge` - merge\n* `replace` - replace\n* `ignore` - ignore"
+    },
+    "WebhookEndpoint": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer",
+          "readOnly": true
+        },
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "readOnly": true
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 255
+        },
+        "target_url": {
+          "type": "string",
+          "format": "uri",
+          "maxLength": 2000
+        },
+        "http_method": {
+          "$ref": "#/components/schemas/HttpMethodEnum"
+        },
+        "http_method_display": {
+          "type": "string",
+          "readOnly": true
+        },
+        "payload_format": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/WebhookPayloadFormatEnum"
+            }
+          ],
+          "description": "Wire format of the payload: automatic host detection (1.x default), standard JSON envelope, Slack Block Kit, or Microsoft Teams Adaptive Card.\n\n* `auto` - Automatic (detect from URL)\n* `standard` - Standard JSON envelope\n* `slack` - Slack Block Kit\n* `teams` - Microsoft Teams Adaptive Card"
+        },
+        "payload_format_display": {
+          "type": "string",
+          "readOnly": true
+        },
+        "payload_profile": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/WebhookPayloadProfileEnum"
+            }
+          ],
+          "description": "Curated object snapshot included in webhook payloads: metadata only (1.x default), summary, or detailed.\n\n* `metadata` - Metadata only\n* `summary` - Curated summary\n* `detailed` - Curated detailed"
+        },
+        "payload_profile_display": {
+          "type": "string",
+          "readOnly": true
+        },
+        "headers": {},
+        "enabled": {
+          "type": "boolean"
+        },
+        "retry_count": {
+          "type": "integer",
+          "maximum": 32767,
+          "minimum": 0,
+          "description": "Max retry attempts on failure"
+        },
+        "retry_backoff": {
+          "type": "integer",
+          "maximum": 32767,
+          "minimum": 0,
+          "description": "Backoff in seconds between retries"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        }
+      },
+      "required": [
+        "created_at",
+        "http_method_display",
+        "id",
+        "name",
+        "payload_format_display",
+        "payload_profile_display",
+        "target_url",
+        "updated_at",
+        "url"
+      ]
+    },
+    "WebhookEndpointRequest": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "target_url": {
+          "type": "string",
+          "format": "uri",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "http_method": {
+          "$ref": "#/components/schemas/HttpMethodEnum"
+        },
+        "payload_format": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/WebhookPayloadFormatEnum"
+            }
+          ],
+          "description": "Wire format of the payload: automatic host detection (1.x default), standard JSON envelope, Slack Block Kit, or Microsoft Teams Adaptive Card.\n\n* `auto` - Automatic (detect from URL)\n* `standard` - Standard JSON envelope\n* `slack` - Slack Block Kit\n* `teams` - Microsoft Teams Adaptive Card"
+        },
+        "payload_profile": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/WebhookPayloadProfileEnum"
+            }
+          ],
+          "description": "Curated object snapshot included in webhook payloads: metadata only (1.x default), summary, or detailed.\n\n* `metadata` - Metadata only\n* `summary` - Curated summary\n* `detailed` - Curated detailed"
+        },
+        "headers": {},
+        "secret": {
+          "type": "string",
+          "writeOnly": true
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "retry_count": {
+          "type": "integer",
+          "maximum": 32767,
+          "minimum": 0,
+          "description": "Max retry attempts on failure"
+        },
+        "retry_backoff": {
+          "type": "integer",
+          "maximum": 32767,
+          "minimum": 0,
+          "description": "Backoff in seconds between retries"
+        }
+      },
+      "required": [
+        "name",
+        "target_url"
+      ]
+    },
+    "PatchedWebhookEndpointRequest": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "target_url": {
+          "type": "string",
+          "format": "uri",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "http_method": {
+          "$ref": "#/components/schemas/HttpMethodEnum"
+        },
+        "payload_format": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/WebhookPayloadFormatEnum"
+            }
+          ],
+          "description": "Wire format of the payload: automatic host detection (1.x default), standard JSON envelope, Slack Block Kit, or Microsoft Teams Adaptive Card.\n\n* `auto` - Automatic (detect from URL)\n* `standard` - Standard JSON envelope\n* `slack` - Slack Block Kit\n* `teams` - Microsoft Teams Adaptive Card"
+        },
+        "payload_profile": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/WebhookPayloadProfileEnum"
+            }
+          ],
+          "description": "Curated object snapshot included in webhook payloads: metadata only (1.x default), summary, or detailed.\n\n* `metadata` - Metadata only\n* `summary` - Curated summary\n* `detailed` - Curated detailed"
+        },
+        "headers": {},
+        "secret": {
+          "type": "string",
+          "writeOnly": true
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "retry_count": {
+          "type": "integer",
+          "maximum": 32767,
+          "minimum": 0,
+          "description": "Max retry attempts on failure"
+        },
+        "retry_backoff": {
+          "type": "integer",
+          "maximum": 32767,
+          "minimum": 0,
+          "description": "Backoff in seconds between retries"
+        }
+      }
+    },
+    "WebhookDelivery": {
+      "type": "object",
+      "description": "Read-only operational history for one webhook delivery.\n\nDelivery records deliberately expose relationship identifiers and display\nnames only.  Endpoint URL, headers, and secrets are not fields on this\nserializer, so they cannot leak through either list or detail responses.",
+      "properties": {
+        "id": {
+          "type": "integer",
+          "readOnly": true
+        },
+        "delivery_id": {
+          "type": "string",
+          "readOnly": true
+        },
+        "status": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/WebhookDeliveryStatusEnum"
+            }
+          ],
+          "readOnly": true
+        },
+        "attempt": {
+          "type": "integer",
+          "readOnly": true
+        },
+        "response_code": {
+          "type": "integer",
+          "readOnly": true,
+          "nullable": true
+        },
+        "error_class": {
+          "type": "string",
+          "readOnly": true
+        },
+        "error_message": {
+          "type": "string",
+          "readOnly": true
+        },
+        "next_retry_at": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true,
+          "nullable": true
+        },
+        "test_send": {
+          "type": "boolean",
+          "readOnly": true
+        },
+        "target_payload_profile": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/WebhookPayloadProfileEnum"
+            }
+          ],
+          "readOnly": true,
+          "description": "Immutable payload profile snapshotted when this delivery was created.\n\n* `metadata` - Metadata only\n* `summary` - Curated summary\n* `detailed` - Curated detailed"
+        },
+        "target_payload_profile_display": {
+          "type": "string",
+          "readOnly": true
+        },
+        "target_payload_format": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/WebhookPayloadFormatEnum"
+            }
+          ],
+          "readOnly": true,
+          "description": "Immutable payload format snapshotted when this delivery was created.\n\n* `auto` - Automatic (detect from URL)\n* `standard` - Standard JSON envelope\n* `slack` - Slack Block Kit\n* `teams` - Microsoft Teams Adaptive Card"
+        },
+        "target_payload_format_display": {
+          "type": "string",
+          "readOnly": true
+        },
+        "redelivered_from": {
+          "type": "integer",
+          "readOnly": true,
+          "nullable": true
+        },
+        "redelivered_by": {
+          "type": "integer",
+          "readOnly": true,
+          "nullable": true
+        },
+        "redelivered_by_username": {
+          "type": "string",
+          "readOnly": true,
+          "nullable": true
+        },
+        "redelivered_at": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true,
+          "nullable": true
+        },
+        "attempted_at": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true,
+          "nullable": true
+        },
+        "completed_at": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true,
+          "nullable": true
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        },
+        "endpoint": {
+          "type": "integer",
+          "readOnly": true,
+          "nullable": true
+        },
+        "endpoint_name": {
+          "type": "string",
+          "readOnly": true,
+          "nullable": true
+        },
+        "event": {
+          "type": "integer",
+          "readOnly": true,
+          "nullable": true
+        },
+        "tenant": {
+          "type": "integer",
+          "readOnly": true,
+          "nullable": true
+        }
+      },
+      "required": [
+        "attempt",
+        "attempted_at",
+        "completed_at",
+        "created_at",
+        "delivery_id",
+        "endpoint",
+        "endpoint_name",
+        "error_class",
+        "error_message",
+        "event",
+        "id",
+        "next_retry_at",
+        "redelivered_at",
+        "redelivered_by",
+        "redelivered_by_username",
+        "redelivered_from",
+        "response_code",
+        "status",
+        "target_payload_format",
+        "target_payload_format_display",
+        "target_payload_profile",
+        "target_payload_profile_display",
+        "tenant",
+        "test_send",
+        "updated_at"
+      ]
+    },
+    "WebhookPayloadProfileEnum": {
+      "enum": [
+        "metadata",
+        "summary",
+        "detailed"
+      ],
+      "type": "string",
+      "description": "* `metadata` - Metadata only\n* `summary` - Curated summary\n* `detailed` - Curated detailed"
+    },
+    "WebhookPayloadFormatEnum": {
+      "enum": [
+        "auto",
+        "standard",
+        "slack",
+        "teams"
+      ],
+      "type": "string",
+      "description": "* `auto` - Automatic (detect from URL)\n* `standard` - Standard JSON envelope\n* `slack` - Slack Block Kit\n* `teams` - Microsoft Teams Adaptive Card"
+    },
+    "Component": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer",
+          "readOnly": true
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 255
+        },
+        "slug": {
+          "type": "string",
+          "maxLength": 255,
+          "pattern": "^[-a-zA-Z0-9_]+$"
+        },
+        "manufacturer": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/NestedManufacturer"
+            }
+          ],
+          "readOnly": true
+        },
+        "category": {
+          "type": "string",
+          "readOnly": true
+        },
+        "part_number": {
+          "type": "string",
+          "description": "SKU or manufacturer part number",
+          "maxLength": 100
+        },
+        "specs": {
+          "nullable": true
+        },
+        "min_qty": {
+          "type": "integer",
+          "maximum": 2147483647,
+          "minimum": 0,
+          "title": "Safety Threshold",
+          "description": "Alert threshold quantity"
+        },
+        "notes": {
+          "type": "string"
+        },
+        "allow_overallocate": {
+          "type": "boolean",
+          "title": "Allow Over-allocation",
+          "description": "Allow checkout count to exceed stock capacity"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/Tag"
+          },
+          "readOnly": true
+        },
+        "tenant": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/NestedTenant"
+            }
+          ],
+          "readOnly": true
+        },
+        "total_stock": {
+          "type": "integer",
+          "readOnly": true
+        },
+        "total_allocated": {
+          "type": "integer",
+          "readOnly": true
+        },
+        "available_stock": {
+          "type": "integer",
+          "readOnly": true
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        }
+      },
+      "required": [
+        "available_stock",
+        "category",
+        "created_at",
+        "id",
+        "manufacturer",
+        "name",
+        "slug",
+        "tags",
+        "tenant",
+        "total_allocated",
+        "total_stock",
+        "updated_at"
+      ]
+    },
+    "ComponentRequest": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255,
+          "pattern": "^[-a-zA-Z0-9_]+$"
+        },
+        "manufacturer_id": {
+          "type": "integer",
+          "writeOnly": true
+        },
+        "category_id": {
+          "type": "integer",
+          "writeOnly": true,
+          "nullable": true
+        },
+        "part_number": {
+          "type": "string",
+          "description": "SKU or manufacturer part number",
+          "maxLength": 100
+        },
+        "specs": {
+          "nullable": true
+        },
+        "min_qty": {
+          "type": "integer",
+          "maximum": 2147483647,
+          "minimum": 0,
+          "title": "Safety Threshold",
+          "description": "Alert threshold quantity"
+        },
+        "notes": {
+          "type": "string"
+        },
+        "allow_overallocate": {
+          "type": "boolean",
+          "title": "Allow Over-allocation",
+          "description": "Allow checkout count to exceed stock capacity"
+        },
+        "tenant_id": {
+          "type": "integer",
+          "writeOnly": true,
+          "nullable": true
+        }
+      },
+      "required": [
+        "manufacturer_id",
+        "name",
+        "slug"
+      ]
+    },
+    "PatchedComponentRequest": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255,
+          "pattern": "^[-a-zA-Z0-9_]+$"
+        },
+        "manufacturer_id": {
+          "type": "integer",
+          "writeOnly": true
+        },
+        "category_id": {
+          "type": "integer",
+          "writeOnly": true,
+          "nullable": true
+        },
+        "part_number": {
+          "type": "string",
+          "description": "SKU or manufacturer part number",
+          "maxLength": 100
+        },
+        "specs": {
+          "nullable": true
+        },
+        "min_qty": {
+          "type": "integer",
+          "maximum": 2147483647,
+          "minimum": 0,
+          "title": "Safety Threshold",
+          "description": "Alert threshold quantity"
+        },
+        "notes": {
+          "type": "string"
+        },
+        "allow_overallocate": {
+          "type": "boolean",
+          "title": "Allow Over-allocation",
+          "description": "Allow checkout count to exceed stock capacity"
+        },
+        "tenant_id": {
+          "type": "integer",
+          "writeOnly": true,
+          "nullable": true
+        }
+      }
     }
   },
   "absent_component_schemas": [
@@ -3105,6 +4173,13 @@
       "name": "create-preview",
       "method": "POST",
       "path": "/api/assets/asset-types/create-preview/"
+    },
+    {
+      "app": "assets",
+      "resource": "discovery",
+      "name": "upsert",
+      "method": "POST",
+      "path": "/api/assets/discovery/upsert/"
     }
   ]
 }
