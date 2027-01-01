@@ -76,7 +76,7 @@ Beta.6 added typed wrappers for `AssetDisposals.cancel`, the `AssetTypes` compos
 
 ## Read-only resources
 
-`compliance.custody-receipts` is read-only in the pinned ITAMbox 1.3.0 contract. Collection/detail GET remains available, but all seven former collection/detail write operations raise `ReadOnlyResourceError` before transport. High-level save, delete, bulk, and action helpers fail before ETag acquisition; generic and low-level requests are stopped by the transport guard as well. Other resources retain the ETag behavior above.
+`compliance.custody-receipts` is read-only in the pinned ITAMbox 1.4.0 contract. Collection/detail GET remains available, but all seven former collection/detail write operations raise `ReadOnlyResourceError` before transport. High-level save, delete, bulk, and action helpers fail before ETag acquisition; generic and low-level requests are stopped by the transport guard as well. Other resources retain the ETag behavior above.
 
 ## Token boundaries and safety
 
@@ -84,4 +84,4 @@ Use a write-enabled token only for a workflow that needs mutation. Keep tokens t
 
 ## Compatibility and non-goals
 
-These semantics target the `v1.0.0rc3` release candidate, ITAMbox `1.3.0`, and source/OpenAPI SHA `21ce9213fc4d6277c4d84c13ee1470ac9fc178c2`. See [Compatibility](compatibility.md) for the full support statement. GraphQL, SCIM, async transport, generated schema-model bulk, retries, plugin discovery, signature-provider configuration, automatic release publication, and live demo writes remain deferred; PyPI publication is prepared behind explicit approval in [Publishing](publishing.md) and has not occurred.
+These semantics target the `v1.0.0rc4` release candidate, ITAMbox `1.4.0`, and source/OpenAPI SHA `945b87eaa44f5cde5585b44d2a3c7c86107c6c68`. See [Compatibility](compatibility.md) for the full support statement. GraphQL, SCIM, async transport, generated schema-model bulk, retries, plugin discovery, signature-provider configuration, automatic release publication, and live demo writes remain deferred; PyPI publication is prepared behind explicit approval in [Publishing](publishing.md) and has not occurred.

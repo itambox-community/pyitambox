@@ -30,7 +30,7 @@ An explicit `offset` is one page; the client does not automatically walk later o
 
 Pagination controls with value `None` are ignored. For example, `all(offset=None)` remains keyset mode and sends the default `start=0`; only a non-`None` `offset` selects the explicit one-page mode.
 
-The supported pagination controls are `limit`, `offset`, and `start`; strict-filter mode also checks them against the selected collection GET operation. Free-form `q` is available through `.filter("search text")`. The 1.3.0 schema does not define `brief`, `fields`, or `omit`, so the client rejects those controls before network I/O in both strict and non-strict modes.
+The supported pagination controls are `limit`, `offset`, and `start`; strict-filter mode also checks them against the selected collection GET operation. Free-form `q` is available through `.filter("search text")`. The 1.4.0 schema does not define `brief`, `fields`, or `omit`, so the client rejects those controls before network I/O in both strict and non-strict modes.
 
 ## Counts and capped counts
 
@@ -57,4 +57,4 @@ except CountCappedError as exc:
 
 ## Compatibility
 
-The pagination and count behavior is tied to the `v1.0.0rc3` release candidate, ITAMbox `1.3.0`, and source/OpenAPI SHA `21ce9213fc4d6277c4d84c13ee1470ac9fc178c2`. See [Compatibility](compatibility.md) for the full support statement. The contract can evolve; strict validation is the opt-in guard against accepting unsupported query parameters.
+The pagination and count behavior is tied to the `v1.0.0rc4` release candidate, ITAMbox `1.4.0`, and source/OpenAPI SHA `945b87eaa44f5cde5585b44d2a3c7c86107c6c68`. See [Compatibility](compatibility.md) for the full support statement. The contract can evolve; strict validation is the opt-in guard against accepting unsupported query parameters.

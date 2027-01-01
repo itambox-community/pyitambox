@@ -4,9 +4,9 @@
 
 ## Compatibility
 
-This `1.0.0rc3` documentation describes client release `v1.0.0rc3`, recorded by its annotated tag and prerelease GitHub Release at the approved source SHA, and targets exactly ITAMbox `1.3.0` at source/OpenAPI revision:
+This `1.0.0rc4` documentation describes the client release candidate `v1.0.0rc4`, whose annotated tag and prerelease GitHub Release are created by the guarded release process from the reviewed commit, and targets exactly ITAMbox `1.4.0` at source/OpenAPI revision:
 
-`21ce9213fc4d6277c4d84c13ee1470ac9fc178c2`
+`945b87eaa44f5cde5585b44d2a3c7c86107c6c68`
 
 See [Compatibility](compatibility.md) for the supported server revision, supported Python versions, supported/conditional/deferred surfaces, and the contract-refresh procedure.
 

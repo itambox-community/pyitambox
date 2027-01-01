@@ -559,7 +559,7 @@ def _reject_unsupported_query_controls(url: str, params: Mapping[Any, Any] | Non
             from .exceptions import ParameterValidationError
 
             raise ParameterValidationError(
-                "Query controls are not in the pinned ITAMbox 1.3.0 contract: "
+                "Query controls are not in the pinned ITAMbox 1.4.0 contract: "
                 + ", ".join(unsupported)
             )
     finally:

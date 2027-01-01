@@ -2,17 +2,17 @@
 
 `pyitambox` is a synchronous Python 3.12+ REST client for ITAMbox.
 
-This project is `1.0.0rc3` and **not published on PyPI**. Its immutable client release identity is `v1.0.0rc3`, recorded by the annotated tag and prerelease GitHub Release at the approved client source SHA. It targets exactly ITAMbox `1.3.0` at API/OpenAPI source revision `21ce9213fc4d6277c4d84c13ee1470ac9fc178c2`. The client is intentionally dynamic: records follow the API response instead of shipping generated schema models. See [docs/compatibility.md](docs/compatibility.md) for the full support statement, including supported, conditional, and deferred surfaces.
+This project is `1.0.0rc4` and **not published on PyPI**. Its client identity is `v1.0.0rc4`, recorded by the annotated tag and prerelease GitHub Release when the guarded release is cut from the reviewed commit; until that tag exists, install a reviewed full commit SHA from `main`. It targets exactly ITAMbox `1.4.0` at API/OpenAPI source revision `945b87eaa44f5cde5585b44d2a3c7c86107c6c68`. The client is intentionally dynamic: records follow the API response instead of shipping generated schema models. See [docs/compatibility.md](docs/compatibility.md) for the full support statement, including supported, conditional, and deferred surfaces.
 
 ## Installation
 
-The only supported installation path today is Git — there is no PyPI release. Install a reviewed commit or the `v1.0.0rc3` release tag from the repository, for example over SSH:
+The only supported installation path today is Git — there is no PyPI release. Install a reviewed commit (or, once the guarded release has run, the `v1.0.0rc4` release tag) from the repository, for example over SSH:
 
 ```bash
 python -m pip install "git+ssh://git@github.com/itambox-community/pyitambox.git@<reviewed-commit>"
 ```
 
-Pin `<reviewed-commit>` to the full approved client source SHA or to `v1.0.0rc3`, not a branch name, so the installed client's contract pin matches a known state. Do not put an access token in a shell history, URL, README, issue, or source file. Use your normal Git credential and SSH-key controls.
+Pin `<reviewed-commit>` to the full approved client source SHA or to the `v1.0.0rc4` release tag, not a branch name, so the installed client's contract pin matches a known state. Do not put an access token in a shell history, URL, README, issue, or source file. Use your normal Git credential and SSH-key controls.
 
 ## Public factory and client construction
 
@@ -76,9 +76,10 @@ Tenant binding is an authorization concern of ITAMbox and the token. `pyitambox`
 - capped-count handling via `CountCappedError`;
 - change tracking, ETag-safe detail writes, and bulk mutations, except on read-only resources;
 - custody-receipt list/detail reads without a signing token, with every collection/detail write rejected locally;
-- schema-defined lifecycle actions such as asset check-in/check-out, webhook redelivery, purchase-order transitions, subscription transitions, asset-disposal cancellation, asset-type category-defaults/composition/specification actions (including the nested `specification-history/cleanup` paths), category default-fieldsets, and custom-field-choice(-set) deprecate/choices/reorder; collection-level actions without a record ID go through `Endpoint.action()`;
+- schema-defined lifecycle actions such as asset check-in/check-out, webhook redelivery, purchase-order transitions, subscription transitions, asset-disposal cancellation, asset-type category-defaults/composition/specification actions (including the nested `specification-history/cleanup` paths), category default-fieldsets, and custom-field-choice(-set) deprecate/choices/reorder; collection-level actions without a record ID go through `Endpoint.action()`, including the ITAMbox 1.4.0 discovery upsert action (`client.assets.discovery.action("upsert", data=...)` with `dry_run` in the request body);
+- webhook endpoint records and writes with the 1.4.0 `payload_profile` (`metadata`, `summary`, `detailed`) and `payload_format` (`auto`, `standard`, `slack`, `teams`) fields, plus read-only delivery snapshot fields `target_payload_profile` and `target_payload_format`;
 - optional strict filter validation against the exact collection GET operation in the OpenAPI document;
-- asset reads where `asset_tag` may be omitted; the server schema defines its default as an empty string, and license-assignment reads with a nullable `license`.
+- asset reads where `asset_tag` may be omitted; the server schema defines its default as an empty string, license-assignment reads with a nullable `license`, and component reads/requests where `specs` may be null.
 
 Nested JSON objects are preserved recursively. A nested object is exposed with attribute-style reads only when it carries an explicit detail `url`; such a nested representation is read-only and cannot save, delete, or invoke an action. Arbitrary mappings, including objects with integer `id` and `name` fields, remain mappings. Changes inside nested data are included in the parent record's `.updates()` result.
 
@@ -99,7 +100,7 @@ See the focused guides:
 
 ## Compatibility and provenance
 
-Compatibility is intentionally limited to ITAMbox `1.3.0` and source/OpenAPI revision `21ce9213fc4d6277c4d84c13ee1470ac9fc178c2`. The deterministic contract fixture also records the authoritative schema SHA-256 and the component schemas affected by the refresh. Strict filter validation fetches the deployed full schema; normal tests use local 1.3.0 fixtures and mocks. Package API compatibility and ITAMbox server compatibility are tracked separately — see [docs/compatibility.md](docs/compatibility.md).
+Compatibility is intentionally limited to ITAMbox `1.4.0` and source/OpenAPI revision `945b87eaa44f5cde5585b44d2a3c7c86107c6c68`. The deterministic contract fixture also records the authoritative schema SHA-256 and the component schemas affected by the refresh. Strict filter validation fetches the deployed full schema; normal tests use local 1.4.0 fixtures and mocks. Package API compatibility and ITAMbox server compatibility are tracked separately — see [docs/compatibility.md](docs/compatibility.md).
 
 The layering selectively adapts the proven pynetbox architecture rather than copying a repository. Apache-2.0 licensing and the derived-code attribution are recorded in `LICENSE` and `NOTICE`.
 

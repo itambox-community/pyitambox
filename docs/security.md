@@ -22,7 +22,8 @@ Code scanning is available for public repositories, but this workflow does not u
 
 | Rule | Location | Justification | Owner | Reviewed |
 |---|---|---|---|---|
-| generic-api-key | `.gitleaks.toml` | Public current ITAMbox contract commit `21ce9213fc4d6277c4d84c13ee1470ac9fc178c2`, not a credential | René Rettig | 2026-12-24 |
+| generic-api-key | `.gitleaks.toml` | Public current ITAMbox contract commit `945b87eaa44f5cde5585b44d2a3c7c86107c6c68`, not a credential | René Rettig | 2027-01-01 |
+| generic-api-key | `.gitleaks.toml` | Public historical ITAMbox contract commit `21ce9213fc4d6277c4d84c13ee1470ac9fc178c2`, retained for changelog and compatibility history | René Rettig | 2027-01-01 |
 | generic-api-key | `.gitleaks.toml` | Public historical ITAMbox contract commit `7b904805064cab5dbf83966439b3da2661c6a01c`, retained for changelog evidence | René Rettig | 2026-12-24 |
 
 Workflow-level exclusions (`paths-ignore`, query filters in a CodeQL configuration file, or changes to the executed query suite) require an entry in this table explaining why the narrower scope is correct. Blanket suppressions are not accepted.
@@ -37,7 +38,7 @@ Workflow-level exclusions (`paths-ignore`, query filters in a CodeQL configurati
 
 - The `secrets` job in `.github/workflows/ci.yml` installs gitleaks 8.30.1 from its GitHub release, verifies the archive against the release checksum file before extracting it, and runs `gitleaks detect --no-git --source . --config .gitleaks.toml --redact --exit-code 1`.
 - Before the repository scan, the job plants a synthetic AWS access key in a temporary directory outside the checkout, asserts that gitleaks rejects it (exit code 1), and asserts that the redacted output does not contain the key. A gate that stops failing or starts echoing the secret fails the job.
-- `.gitleaks.toml` extends the default rule set and allowlists only two public ITAMbox contract revision SHAs: current `21ce9213fc4d6277c4d84c13ee1470ac9fc178c2` and historical `7b904805064cab5dbf83966439b3da2661c6a01c`. The generic API-key rule mistakes these public commit identifiers for credentials. The historical value remains only to keep prior changelog evidence intact. Any further allowlist entry needs a row in the accepted-results table above with a justification and a review date.
+- `.gitleaks.toml` extends the default rule set and allowlists only three public ITAMbox contract revision SHAs: current `945b87eaa44f5cde5585b44d2a3c7c86107c6c68` and historical `21ce9213fc4d6277c4d84c13ee1470ac9fc178c2` and `7b904805064cab5dbf83966439b3da2661c6a01c`. The generic API-key rule mistakes these public commit identifiers for credentials. The historical values remain only to keep prior changelog and compatibility evidence intact. Any further allowlist entry needs a row in the accepted-results table above with a justification and a review date.
 
 ## Trust boundaries
 

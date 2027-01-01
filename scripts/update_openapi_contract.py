@@ -26,11 +26,39 @@ BUILT_IN_APPS = (
 )
 HTTP_METHODS = ("get", "post", "put", "patch", "delete", "options", "head")
 PINNED_COMPONENT_SCHEMAS = (
+    # 1.3.0 baseline: defaulted asset_tag, nullable license, custody-receipt reads.
     "AssetResource",
     "AssetResourceRequest",
     "PatchedAssetResourceRequest",
     "CustodyReceipt",
     "LicenseSeatAssignment",
+    # 1.4.0 discovery upsert request/response surface and its enums.
+    "DiscoveryUpsertInputRequest",
+    "DiscoveryItemRequest",
+    "DiscoveryInstalledSoftwareRequest",
+    "DiscoverySpecificationPatchRequest",
+    "DiscoveryUpsertResponse",
+    "DiscoverySummaryResponse",
+    "DiscoveryResultResponse",
+    "DiscoveryConflictResponse",
+    "DiscoveryConflictCandidateResponse",
+    "DiscoveryErrorResponse",
+    "DiscoveryTenantResponse",
+    "DiscoverySoftwareSummaryResponse",
+    "ActionEnum",
+    "ModeEnum",
+    "SoftwareSyncModeEnum",
+    # 1.4.0 webhook payload profiles and wire formats.
+    "WebhookEndpoint",
+    "WebhookEndpointRequest",
+    "PatchedWebhookEndpointRequest",
+    "WebhookDelivery",
+    "WebhookPayloadProfileEnum",
+    "WebhookPayloadFormatEnum",
+    # 1.4.0 nullable component specification payloads.
+    "Component",
+    "ComponentRequest",
+    "PatchedComponentRequest",
 )
 PINNED_ABSENT_COMPONENT_SCHEMAS = (
     "CustodyReceiptRequest",
